@@ -16,22 +16,22 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <aside class="toc">
         <div class="toc-title">本页目录</div>
         <ul>
-          <li><a class="level-1" href="#required">必需选项</a></li>
-          <li><a class="level-1" href="#general-options">通用选项</a></li>
+          <li><a class="level-1" href="#general-options">流程与执行选项</a></li>
+          <li><a href="#workflow-cohort">流程与队列筛选</a></li>
+          <li><a href="#runtime-compute">运行与计算资源</a></li>
           <li><a class="level-1" href="#atlas-options">图谱与 ROI 选项</a></li>
           <li><a class="level-1" href="#bold-options">BOLD fMRI 选项</a></li>
-          <li><a href="#bold-basic">BOLD 基础</a></li>
-          <li><a href="#bold-spatial">空间与重采样</a></li>
-          <li><a href="#bold-motion">头动与 Scrubbing</a></li>
-          <li><a href="#bold-denoise">去噪</a></li>
-          <li><a href="#bold-metrics">指标与 ROI</a></li>
+          <li><a href="#bold-correction-spaces">校正与输出空间</a></li>
+          <li><a href="#bold-scrubbing">混杂因素与头动 Scrubbing</a></li>
+          <li><a href="#bold-denoise">去噪、滤波与平滑</a></li>
+          <li><a href="#bold-metrics">功能指标与连接组</a></li>
           <li><a class="level-1" href="#dwi-options">DWI 选项</a></li>
-          <li><a href="#dwi-basic">DWI 基础</a></li>
-          <li><a href="#dwi-tensor">DTI 与 CSD</a></li>
-          <li><a href="#dwi-track">纤维追踪</a></li>
-          <li><a href="#dwi-connectome">连接组</a></li>
+          <li><a href="#dwi-correction-alignment">扩散校正与对齐</a></li>
+          <li><a href="#dwi-fiber">纤维重建与束追踪</a></li>
+          <li><a href="#dwi-metrics-connectome">扩散指标与结构连接组</a></li>
           <li><a class="level-1" href="#hpc-env">HPC 环境变量</a></li>
           <li><a class="level-1" href="#examples">示例</a></li>
+          <li><a class="level-1" href="#references">图谱参考文献</a></li>
         </ul>
       </aside>
 
@@ -39,36 +39,10 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
         <p class="xref"><strong>参数与流程/输出的对应关系：</strong>了解每个参数对应的处理步骤，参见<a href={`${baseUrl}/zh/docs/pipeline/`}>处理流程 ↗</a> · 了解每个参数产生的输出，参见<a href={`${baseUrl}/zh/docs/outputs/`}>输出与衍生数据 ↗</a> · 想快速上手，参见<a href={`${baseUrl}/zh/docs/quickstart/`}>快速上手 ↗</a></p>
 
-        <section id="required">
-          <h2>必需选项</h2>
-          <div class="param" id="p-fs_license_file">
-            <div class="param-head">
-              <span class="param-name">--fs-license-file <span class="arg">&lt;PATH&gt;</span></span>
-              <span class="badge badge-required">必需</span>
-              <span class="badge badge-type">字符串</span>
-            </div>
-            <div class="param-desc">
-              <p>指定有效的 FreeSurfer 许可证文件路径，所有涉及 FreeSurfer/FastSurfer 表面重建与分割的步骤均依赖此文件。</p>
-              <ul>
-                <li><strong>Docker / Singularity 单节点用户：</strong>此处填写容器内挂载后的路径（如 <code>/license.txt</code>），并在 <code>-v</code> / <code>--bind</code> 中将宿主机文件映射到该位置。</li>
-                <li><strong>HPC 封装脚本（<code>omniprep_singularity.sh</code>）用户：</strong>直接填写宿主机上的绝对路径，脚本会自动完成容器绑定。</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
         <section id="general-options">
-          <h2>通用选项</h2>
+          <h2>流程与执行选项</h2>
 
-          <div class="param" id="p-work_dir">
-            <div class="param-head">
-              <span class="param-name">--work-dir <span class="arg">&lt;PATH&gt;</span></span>
-              <span class="badge badge-default">默认：output_dir/WorkDir</span>
-            </div>
-            <div class="param-desc">
-              <p>指定 OmniPrep 中间结果的存储路径。若未指定，默认在输出路径下生成 <code>WorkDir</code> 目录。</p>
-            </div>
-          </div>
+          <h3 id="workflow-cohort">流程与队列筛选</h3>
 
           <div class="param" id="p-tasks">
             <div class="param-head">
@@ -91,12 +65,25 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：adult</span>
             </div>
             <div class="param-desc">
-              <p>指定被试年龄组，以选择适龄的 MRI 预处理流程。</p>
+              <p>选择被试年龄组，以启用匹配发育阶段的预处理流程与默认设置：</p>
               <ul>
-                <li><code>infant</code> — 2 岁以下</li>
-                <li><code>pediatric</code> — 2 岁至 18 岁以下</li>
-                <li><code>adult</code> — 18 岁及以上</li>
+                <li><code>infant</code> — 2 岁以下（缺少年龄元数据时回退为 <code>12</code> 月龄）。启用婴幼儿专用流程，支持皮层下与小脑图谱按月龄自动匹配，并在 DWI 中禁用成人训练的 <code>synb0</code>。</li>
+                <li><code>pediatric</code> — 2 岁至未满 18 岁（回退为 <code>10</code> 岁 / <code>120</code> 月龄）。</li>
+                <li><code>adult</code> — 18 岁及以上（回退为 <code>24</code> 岁 / <code>288</code> 月龄）。</li>
               </ul>
+              <p><strong>年龄检测（<code>age_months</code>）：</strong>OmniPrep 自动从 BIDS 的 <code>sessions.tsv</code>（纵向队列优先）或 <code>participants.tsv</code> 读取扫描时的准确年龄，字段优先级为 <code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code>（岁），统一换算为月龄。若缺失上述字段，则按 <code>--age-group</code> 的默认值回退（0–24 月龄婴幼儿队列强烈建议提供准确年龄）。</p>
+              <p><strong>年龄路由总览：</strong></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>处理环节</th><th><code>infant</code>（&lt; 2 岁）</th><th><code>pediatric</code> 与 <code>adult</code>（&ge; 2 岁）</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>结构像（<code>anat</code>）</strong></td><td>专用婴幼儿流程：Infant SynthStrip 颅骨剥离、NiftyReg 仿射对齐、<strong>BIBSNet</strong> 组织与皮层下分割、Infant FreeSurfer 表面重建，以及 <strong>S3Reg</strong> 球面配准（按 <code>age_months</code> 自动匹配 UNC 婴儿球面模板；12 月龄以下采用婴幼儿专用 eTIV 估算）。</td><td>共享标准流程：HD-BET 颅骨剥离、FastSurferCNN 分割、FastCSR 表面重建及标准球面配准。</td></tr>
+                    <tr><td><strong>脑图谱分区（<code>--*-atlas</code>）</strong></td><td>经 S3Reg 球面对齐后，全部婴幼儿皮层表面图谱均可在 0–24 月龄统一使用。体素皮层下图谱（<code>UNCInfantAAL</code>、<code>UNCInfantAAL_MNI</code>）与小脑图谱（<code>UNC4DCereb*</code>）可自动为每个婴幼儿挑选最接近月龄的模板直接配准至个体空间，全队列输出统一的 ROI 编号与 LUT。</td><td>直接使用常规固定图谱。若传入仅支持婴儿模式的按月龄自动匹配图谱名，启动时会直接报错拦截。</td></tr>
+                    <tr><td><strong>体素空间模板路由（BOLD 与 DWI ACPC）</strong></td><td colspan="2">所有模式下均按实际 <code>age_months</code> 自动决定：&lt; 5 岁匹配 <code>MNIInfant</code>（<code>cohort-1</code>–<code>cohort-11</code>），5 至 &lt; 18 岁匹配 <code>MNIPediatricAsym</code>（<code>cohort-2</code>–<code>cohort-6</code>），&ge; 18 岁直接配准至成人标准空间（如 <code>MNI152</code>）。BOLD 单阶段/两阶段配准细节见 <a href="#p-bold_output_space"><code>--bold-output-space</code></a>；DWI 的 ACPC 对齐同步复用上述适龄模板。</td></tr>
+                    <tr><td><strong>功能与弥散适配（<code>bold</code> / <code>dwi</code>）</strong></td><td>BOLD 采用面向婴幼儿的配准策略（禁用在低灰白质对比度下不可靠的 BBR 配准）；DWI 禁用成人训练的 <code>synb0</code>（<code>auto</code> 顺序为 <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>none</code>）。</td><td>BOLD 采用标准边界配准（BBR）流程；DWI 的 <code>auto</code> 顺序为 <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>synb0</code> &gt; <code>none</code>。</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -148,6 +135,43 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
             <div class="param-desc">
               <p>跳过 BIDS 校验。默认情况下，OmniPrep 在处理前会先验证输入数据集是否符合 BIDS 规范。仅当你确认数据组织正确，或校验已在外部完成时才使用此选项。</p>
+            </div>
+          </div>
+
+          <h3 id="runtime-compute">运行与计算资源</h3>
+
+          <div class="param" id="p-fs_license_file">
+            <div class="param-head">
+              <span class="param-name">--fs-license-file <span class="arg">&lt;PATH&gt;</span></span>
+              <span class="badge badge-required">必需</span>
+              <span class="badge badge-type">字符串</span>
+            </div>
+            <div class="param-desc">
+              <p>指定有效的 FreeSurfer 许可证文件路径，所有涉及 FreeSurfer/FastSurfer 表面重建与分割的步骤均依赖此文件。</p>
+              <ul>
+                <li><strong>Docker / Singularity 单节点用户：</strong>此处填写容器内挂载后的路径（如 <code>/license.txt</code>），并在 <code>-v</code> / <code>--bind</code> 中将宿主机文件映射到该位置。</li>
+                <li><strong>HPC 封装脚本（<code>omniprep_singularity.sh</code>）用户：</strong>直接填写宿主机上的绝对路径，脚本会自动完成容器绑定。</li>
+              </ul>
+              <p><strong>免费获取许可证</strong>（另见<a href={`${baseUrl}/zh/getting-started/#license`}>快速开始 ↗</a>）：</p>
+              <ol>
+                <li><strong>注册</strong>——在 <a href="https://surfer.nmr.mgh.harvard.edu/registration.html" target="_blank" rel="noopener">surfer.nmr.mgh.harvard.edu/registration.html</a> 填写表单。</li>
+                <li><strong>下载 <code>license.txt</code></strong>——你会通过邮件收到该文件，保存到已知路径。</li>
+                <li><strong>挂载并传入</strong>——将文件挂载至容器内并通过 <code>--fs-license-file</code> 传入路径（见上方挂载说明）。</li>
+              </ol>
+              <div class="callout warn">
+                <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/></svg>
+                <p><strong>请勿分发许可证：</strong>每位用户需自行获取许可证，OmniPrep 从不内置许可证。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="param" id="p-work_dir">
+            <div class="param-head">
+              <span class="param-name">--work-dir <span class="arg">&lt;PATH&gt;</span></span>
+              <span class="badge badge-default">默认：output_dir/WorkDir</span>
+            </div>
+            <div class="param-desc">
+              <p>指定 OmniPrep 中间结果的存储路径。若未指定，默认在输出路径下生成 <code>WorkDir</code> 目录。</p>
             </div>
           </div>
 
@@ -213,16 +237,6 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <div class="param" id="p-ignore_error">
-            <div class="param-head">
-              <span class="param-name">--ignore-error</span>
-              <span class="badge badge-flag">布尔参数</span>
-            </div>
-            <div class="param-desc">
-              <p>遇到选定的非关键错误时继续运行工作流。适用于大规模数据集，但请谨慎使用——部分被试的衍生数据可能会缺失。</p>
-            </div>
-          </div>
-
           <div class="param" id="p-resume">
             <div class="param-head">
               <span class="param-name">--resume</span>
@@ -230,6 +244,16 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
             <div class="param-desc">
               <p>恢复上一次 Nextflow 运行。已完成的任务将从缓存中复用而不会重新计算。意外中断后使用此选项，可避免重跑已完成的任务。</p>
+            </div>
+          </div>
+
+          <div class="param" id="p-ignore_error">
+            <div class="param-head">
+              <span class="param-name">--ignore-error</span>
+              <span class="badge badge-flag">布尔参数</span>
+            </div>
+            <div class="param-desc">
+              <p>遇到选定的非关键错误时继续运行工作流。适用于大规模数据集，但请谨慎使用——部分被试的衍生数据可能会缺失。</p>
             </div>
           </div>
 
@@ -265,19 +289,36 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
             <div class="param-desc">
               <p>指定一个或多个皮层脑图谱，多个图谱以空格分隔。</p>
-              <p><strong>内置皮层图谱：</strong></p>
+              <p><strong>内置皮层图谱 — 成人 / 通用：</strong></p>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>图谱</th><th>脑区划说明</th><th>典型适用场景</th></tr></thead>
                   <tbody>
-                    <tr><td><code>DK</code></td><td>Desikan-Killiany 解剖图谱（68 皮层区）</td><td>皮层厚度/面积/体积形态学基准、跨年龄段研究</td></tr>
-                    <tr><td><code>a2009s</code></td><td>Destrieux 精细沟回解剖图谱（148 皮层区）</td><td>高分辨率解剖形态学分析</td></tr>
-                    <tr><td><code>Glasser</code></td><td>HCP-MMP1.0 多模态皮层图谱（360 皮层区）</td><td>高精度功能连接与结构连接组</td></tr>
-                    <tr><td><code>Brainnetome</code></td><td>脑网络组图谱（210 皮层区）</td><td>多模态脑网络与临床神经精神影像研究</td></tr>
-                    <tr><td><code>Schaefer&#123;100..1000&#125;P&#123;7N,17N&#125;</code></td><td>Schaefer 功能皮层图谱（100–1000 区，7/17 网络，如 Schaefer200P7N、Schaefer400P17N）</td><td>静息态功能连接、图论分析与图神经网络（GNN）建模</td></tr>
+                    <tr><td><code>DK</code><sup class="cite"><a href="#ref-1">[1]</a></sup></td><td>Desikan-Killiany 解剖图谱（68 皮层区）</td><td>皮层厚度/面积/体积形态学基准、跨年龄段研究</td></tr>
+                    <tr><td><code>a2009s</code><sup class="cite"><a href="#ref-2">[2]</a></sup></td><td>Destrieux 精细沟回解剖图谱（148 皮层区）</td><td>高分辨率解剖形态学分析</td></tr>
+                    <tr><td><code>Glasser</code><sup class="cite"><a href="#ref-3">[3]</a></sup></td><td>HCP-MMP1.0 多模态皮层图谱（360 皮层区）</td><td>高精度功能连接与结构连接组</td></tr>
+                    <tr><td><code>Brainnetome</code><sup class="cite"><a href="#ref-4">[4]</a></sup></td><td>脑网络组图谱（210 皮层区）</td><td>多模态脑网络与临床神经精神影像研究</td></tr>
+                    <tr><td><code>Schaefer&#123;100..1000&#125;P&#123;7N,17N&#125;</code><sup class="cite"><a href="#ref-5">[5]</a></sup></td><td>Schaefer 功能皮层图谱（100–1000 区，7/17 网络，如 Schaefer200P7N、Schaefer400P17N）</td><td>静息态功能连接、图论分析与图神经网络（GNN）建模</td></tr>
                   </tbody>
                 </table>
               </div>
+              <p style="margin-top:14px"><strong>内置皮层图谱 — 婴幼儿（0–24 月龄）：</strong></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>图谱</th><th>脑区划说明</th><th>典型适用场景</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>DK</code></td><td>Desikan-Killiany 解剖图谱（68 皮层区）</td><td>与儿童/成人队列口径一致的跨生命周期基准</td></tr>
+                    <tr><td><code>MCRIBS_DK</code><sup class="cite"><a href="#ref-6">[6]</a></sup></td><td>M-CRIB-S 新生儿 Desikan-Killiany 图谱（68 皮层区）</td><td>婴幼儿解剖形态学与结构连接组</td></tr>
+                    <tr><td><code>MCRIBS_DKT</code><sup class="cite"><a href="#ref-6">[6]</a></sup></td><td>M-CRIB-S 新生儿 DKT 图谱（62 皮层区）</td><td>婴幼儿 DKT 解剖形态学分析</td></tr>
+                    <tr><td><code>UNC_Wang06</code><sup class="cite"><a href="#ref-7">[7]</a></sup></td><td>UNC 0–2 岁皮层厚度发育分区（12 区，6 区/半球）</td><td>粗粒度婴幼儿皮层发育分析</td></tr>
+                    <tr><td><code>UNC_Wang17</code><sup class="cite"><a href="#ref-7">[7]</a></sup></td><td>UNC 0–2 岁皮层厚度发育分区（34 区，17 区/半球）</td><td>中等分辨率婴幼儿皮层发育分析</td></tr>
+                    <tr><td><code>UNC_Wang432</code><sup class="cite"><a href="#ref-8">[8]</a></sup></td><td>UNC 0–2 岁精细静息态功能分区（864 区，432 区/半球）</td><td>高分辨率婴幼儿静息态功能连接与图论分析</td></tr>
+                    <tr><td><code>MyersLabonte283</code><sup class="cite"><a href="#ref-9">[9]</a></sup></td><td>Myers–Labonte（2024）新生儿功能分区（283 区：左 146 / 右 137）</td><td>精细新生儿/婴幼儿功能连接（附网络归属映射 CSV）</td></tr>
+                    <tr><td><code>MyersLabonte23N</code><sup class="cite"><a href="#ref-9">[9]</a></sup></td><td>Myers–Labonte（2024）23 个新生儿功能网络（46 区，23 区/半球）</td><td>系统级新生儿功能网络分析</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:10px">由于 <strong>S3Reg</strong> 会先将每个婴幼儿的皮层球面对齐至对应月龄的 UNC 球面模板，上述全部婴幼儿表面图谱在 0–24 月龄范围内均可统一调用，无需按月龄切换皮层标签文件。</p>
               <p style="margin-top:12px"><strong>自定义皮层图谱：</strong>准备对应的表面分区文件（<code>.annot</code> 或 <code>.gcs</code>）以及原始 LUT 与重排 LUT 文件，挂载到容器 <code>/opt/atlas</code> 目录后即可按名称调用。</p>
             </div>
           </div>
@@ -292,20 +333,32 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <ul>
                 <li><code>none</code> — 仅输出皮层分区，不包含皮层下核团（纯皮层分析）。</li>
                 <li><code>freesurfer</code> — 为所有皮层图谱统一追加个体 <code>aseg.mgz</code> 的 21 个 FreeSurfer 皮层下核团（定义见 <code>omniprep/atlas/LUT</code>）。通用稳健首选；婴幼儿/低龄儿童强烈推荐（零模板配准误差）。</li>
-                <li><code>auto</code> — 若皮层图谱配有原生皮层下文件（<code>&lt;Atlas&gt;_space-MNI152XXX_subcortex.nii.gz</code> 经 SynthMorph 配准，或 <code>&lt;Atlas&gt;.gca</code> 经 <code>mri_ca_label</code> 标注）则优先采用，否则自动回退至 FreeSurfer 皮层下。</li>
-                <li><code>&lt;AtlasName&gt;</code> — 将独立的体素皮层下图谱（如 <code>TianS1</code>、<code>TianS2</code>、<code>Brainnetome</code>）统一拼接到全部已选皮层图谱；每个被试仅运行一次 SynthMorph 配准。需将 NIfTI 与 LUT 挂载至 <code>/opt/atlas</code>。</li>
+                <li><code>auto</code> — 若皮层图谱配有原生皮层下文件（<code>&lt;Atlas&gt;_space-&lt;RefSpace&gt;_subcortex.nii.gz</code> 经 SynthMorph 配准，或 <code>&lt;Atlas&gt;.gca</code> 经 <code>mri_ca_label</code> 标注）则优先采用，否则自动回退至 FreeSurfer 皮层下。</li>
+                <li><code>&lt;AtlasName&gt;</code> — 将独立的体素皮层下图谱（如 <code>TianS2</code>、<code>Brainnetome</code>、<code>dHCPDrawEM40</code>、<code>UNCInfantAAL</code>）统一拼接到全部已选皮层图谱；每个被试经 SynthMorph 单次直配至个体解剖空间。需将 NIfTI 与 LUT 挂载至 <code>/opt/atlas</code>。</li>
               </ul>
-              <p><strong>内置皮层下图谱（对应 <code>&lt;AtlasName&gt;</code>）：</strong></p>
+              <p><strong>内置皮层下图谱 — 成人 / 通用：</strong></p>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>图谱</th><th>脑区划说明</th><th>典型适用场景</th></tr></thead>
                   <tbody>
-                    <tr><td><code>FreeSurfer</code></td><td>来自 <code>aseg.mgz</code> 的 21 个皮层下结构</td><td>通用稳健首选；婴幼儿/低龄儿童推荐</td></tr>
+                    <tr><td><code>FreeSurfer</code><sup class="cite"><a href="#ref-10">[10]</a></sup></td><td>来自 <code>aseg.mgz</code> 的 21 个皮层下结构</td><td>通用稳健首选；婴幼儿/低龄儿童推荐</td></tr>
                     <tr><td><code>Brainnetome</code></td><td>脑网络组图谱的皮层下分区</td><td>多模态脑网络与临床神经精神影像研究</td></tr>
-                    <tr><td><code>TianS1</code></td><td>Tian 等皮层下图谱，尺度 1（16 区）</td><td>粗粒度皮层下功能/解剖分区</td></tr>
-                    <tr><td><code>TianS2</code></td><td>Tian 等皮层下图谱，尺度 2（32 区）</td><td>功能连接分析的均衡分辨率</td></tr>
-                    <tr><td><code>TianS3</code></td><td>Tian 等皮层下图谱，尺度 3（50 区）</td><td>更精细的皮层下分区</td></tr>
-                    <tr><td><code>TianS4</code></td><td>Tian 等皮层下图谱，尺度 4（54 区）</td><td>最高分辨率的皮层下分区</td></tr>
+                    <tr><td><code>TianS1</code><sup class="cite"><a href="#ref-11">[11]</a></sup></td><td>Tian 等皮层下图谱，尺度 1（16 区）</td><td>粗粒度皮层下功能/解剖分区</td></tr>
+                    <tr><td><code>TianS2</code><sup class="cite"><a href="#ref-11">[11]</a></sup></td><td>Tian 等皮层下图谱，尺度 2（32 区）</td><td>功能连接分析的均衡分辨率</td></tr>
+                    <tr><td><code>TianS3</code><sup class="cite"><a href="#ref-11">[11]</a></sup></td><td>Tian 等皮层下图谱，尺度 3（50 区）</td><td>更精细的皮层下分区</td></tr>
+                    <tr><td><code>TianS4</code><sup class="cite"><a href="#ref-11">[11]</a></sup></td><td>Tian 等皮层下图谱，尺度 4（54 区）</td><td>最高分辨率的皮层下分区</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:14px"><strong>内置皮层下图谱 — 婴幼儿（0–24 月龄）：</strong></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>图谱</th><th>脑区划说明</th><th>匹配方式与适用场景</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>dHCPDrawEM40</code><sup class="cite"><a href="#ref-12">[12]</a>,<a href="#ref-13">[13]</a></sup></td><td>dHCP 40 周足月新生儿 Draw-EM 皮层下分区（15 区，原生 <code>dhcpVol40</code> 空间）</td><td>单月龄新生儿队列</td></tr>
+                    <tr><td><code>UNCInfantAAL</code><sup class="cite"><a href="#ref-14">[14]</a></sup></td><td>UNC 婴儿 AAL 皮层下分区（12 区，婴儿原生空间）</td><td><strong>按月龄自动匹配</strong>（&lt; 6 月龄 → 新生儿，6–18 月龄 → 1 岁，&ge; 18 月龄 → 2 岁模板；输出统一 ROI；仅支持 <code>--age-group infant</code>）</td></tr>
+                    <tr><td><code>UNCInfantAAL_MNI</code><sup class="cite"><a href="#ref-14">[14]</a></sup></td><td>UNC 婴儿 AAL 皮层下分区（12 区，MNI152 对齐空间）</td><td><strong>按月龄自动匹配</strong>（分段规则同上；仅支持 <code>--age-group infant</code>）</td></tr>
+                    <tr><td><code>UNCInfant&#123;Neo,1yr,2yr&#125;AAL[_MNI]</code><sup class="cite"><a href="#ref-14">[14]</a></sup></td><td>UNC 婴儿 AAL 固定月龄版本（12 区，如 <code>UNCInfantNeoAAL</code>、<code>UNCInfant1yrAAL</code>、<code>UNCInfant2yrAAL</code> 及其 <code>_MNI</code> 版）</td><td>单月龄队列或显式固定模板控制</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -318,25 +371,36 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：none</span>
             </div>
             <div class="param-desc">
-              <p>指定经 SynthMorph 配准（每个被试仅执行一次）并追加到皮层/皮层下分区的小脑精细图谱：</p>
+              <p>指定经 SynthMorph 配准（每个被试仅执行一次，直接配准至个体解剖空间）并追加到皮层/皮层下分区的小脑精细图谱：</p>
               <ul>
                 <li><code>none</code> — 不单独追加精细小脑分区。</li>
-                <li><code>&lt;AtlasName&gt;</code> — 指定体素小脑图谱名称（例如 <code>SUIT</code>、<code>Buckner17</code>、<code>MDTB</code>）。需确保容器 <code>/opt/atlas</code> 下存在 <code>&lt;AtlasName&gt;_space-MNI152XXX_cerebellum.nii.gz</code> 和对应 LUT 文件。</li>
+                <li><code>&lt;AtlasName&gt;</code> — 指定体素小脑图谱名称（例如 <code>SUIT</code>、<code>Buckner17</code>、<code>AAL3</code>、<code>UNC4DCerebAnat22</code>）。需确保容器 <code>/opt/atlas</code> 下存在 <code>&lt;AtlasName&gt;_space-&lt;RefSpace&gt;_cerebellum.nii.gz</code> 和对应 LUT 文件。</li>
               </ul>
-              <p><strong>内置小脑图谱（对应 <code>&lt;AtlasName&gt;</code>）：</strong></p>
+              <p><strong>内置小脑图谱 — 成人 / 通用：</strong></p>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>图谱</th><th>脑区划说明</th><th>典型适用场景</th></tr></thead>
                   <tbody>
-                    <tr><td><code>AAL3</code></td><td>自动解剖标记图谱第三版，含小脑细分</td><td>全脑（含小脑）解剖分区标注</td></tr>
-                    <tr><td><code>Buckner7</code></td><td>Buckner 等小脑功能连接图谱，7 网络版</td><td>粗粒度小脑-皮层功能分区</td></tr>
-                    <tr><td><code>Buckner17</code></td><td>Buckner 等小脑功能连接图谱，17 网络版</td><td>精细小脑-皮层功能分区</td></tr>
-                    <tr><td><code>NettekovenSym32</code></td><td>Nettekoven 对称小脑图谱（32 区）</td><td>双侧/对称小脑映射</td></tr>
-                    <tr><td><code>SUIT</code></td><td>空间无偏幕下模板（SUIT）图谱</td><td>精细小脑分叶解剖分析</td></tr>
+                    <tr><td><code>AAL3</code><sup class="cite"><a href="#ref-15">[15]</a></sup></td><td>自动解剖标记图谱第三版，含小脑细分</td><td>全脑（含小脑）解剖分区标注</td></tr>
+                    <tr><td><code>Buckner7</code><sup class="cite"><a href="#ref-16">[16]</a></sup></td><td>Buckner 等小脑功能连接图谱，7 网络版</td><td>粗粒度小脑-皮层功能分区</td></tr>
+                    <tr><td><code>Buckner17</code><sup class="cite"><a href="#ref-16">[16]</a></sup></td><td>Buckner 等小脑功能连接图谱，17 网络版</td><td>精细小脑-皮层功能分区</td></tr>
+                    <tr><td><code>NettekovenSym32</code><sup class="cite"><a href="#ref-17">[17]</a></sup></td><td>Nettekoven 对称小脑图谱（32 区）</td><td>双侧/对称小脑映射</td></tr>
+                    <tr><td><code>SUIT</code><sup class="cite"><a href="#ref-18">[18]</a></sup></td><td>空间无偏幕下模板（SUIT）图谱</td><td>精细小脑分叶解剖分析</td></tr>
                   </tbody>
                 </table>
               </div>
-              <p><strong>自动去重机制：</strong>与 FreeSurfer <code>aseg</code> 联合使用时，系统自动剔除 aseg 中粗粒度的左右小脑皮层标签（8、47），并无缝替换为精细小脑图谱标签，避免脑区重叠。</p>
+              <p style="margin-top:14px"><strong>内置小脑图谱 — 婴幼儿（0–24 月龄）：</strong></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>图谱</th><th>脑区划说明</th><th>匹配方式与适用场景</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>UNC4DCerebAnat22</code> / <code>UNC4DCerebAnat24</code><sup class="cite"><a href="#ref-19">[19]</a>,<a href="#ref-20">[20]</a></sup></td><td>UNC 婴儿小脑解剖分区（22 / 24 区，UNC-BCP 全脑空间）</td><td><strong>按月龄自动匹配</strong>至 <code>00/03/06/09/12/18/24</code> 月龄中最近模板（分界点：1.5、4.5、7.5、10.5、15、21 月龄；输出统一 ROI；仅支持 <code>--age-group infant</code>）</td></tr>
+                    <tr><td><code>UNC4DCerebNet29</code> / <code>UNC4DCerebNet54</code><sup class="cite"><a href="#ref-19">[19]</a>,<a href="#ref-20">[20]</a>,<a href="#ref-21">[21]</a></sup></td><td>UNC 婴儿小脑功能网络分区（29 / 54 区，UNC-BCP 全脑空间）</td><td><strong>按月龄自动匹配</strong>上述 7 个月龄模板（输出统一 ROI；仅支持 <code>--age-group infant</code>）</td></tr>
+                    <tr><td><code>UNC4DCereb&#123;00,03,06,09,12,18,24&#125;mo&#123;Anat22,Anat24,Net29,Net54&#125;</code><sup class="cite"><a href="#ref-19">[19]</a>–<a href="#ref-21">[21]</a></sup></td><td>固定单月龄 UNC 婴儿小脑模板（如 <code>UNC4DCereb00moAnat22</code>）</td><td>单月龄队列（如纯新生儿队列）或显式固定模板控制</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:10px"><strong>自动去重机制：</strong>与 FreeSurfer <code>aseg</code> 联合使用时，系统自动剔除 aseg 中粗粒度的左右小脑皮层标签（8、47），并无缝替换为精细小脑图谱标签，避免脑区重叠。</p>
             </div>
           </div>
         </section>
@@ -344,7 +408,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
         <section id="bold-options">
           <h2>BOLD fMRI 选项</h2>
 
-          <h3 id="bold-basic">BOLD 基础</h3>
+          <h3 id="bold-correction-spaces">校正与输出空间</h3>
 
           <div class="param" id="p-bold_task_type">
             <div class="param-head">
@@ -354,16 +418,6 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <div class="param-desc">
               <p>指定要处理的 BOLD 任务名，如 <code>rest</code> 或具体任务名。多个任务以空格分隔传入即可。</p>
               <p>示例：<code>--bold-task-type rest nback</code></p>
-            </div>
-          </div>
-
-          <div class="param" id="p-bold_skip_frame">
-            <div class="param-head">
-              <span class="param-name">--bold-skip-frame <span class="arg">&lt;N&gt;</span></span>
-              <span class="badge badge-default">默认：0</span>
-            </div>
-            <div class="param-desc">
-              <p>去噪前剔除的 BOLD 初始时间点数。常用于去除受磁共振信号未达稳态影响的前几个非稳态 volume。</p>
             </div>
           </div>
 
@@ -382,17 +436,34 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <div class="param" id="p-bold_cifti">
+          <div class="param" id="p-bold_output_space">
             <div class="param-head">
-              <span class="param-name">--bold-cifti</span>
-              <span class="badge badge-flag">布尔参数</span>
+              <span class="param-name">--bold-output-space <span class="arg">&lt;SPACE:res-N&gt;</span></span>
+              <span class="badge badge-default">默认：MNI152NLin6Asym:res-2</span>
             </div>
             <div class="param-desc">
-              <p>生成 CIFTI 格式的 BOLD 输出。默认 CIFTI 输出空间为 HCP 风格的 <code>91k</code> 灰质坐标（grayordinate）空间。未指定此选项时默认禁用。</p>
+              <p>指定 BOLD 体素输出的模板空间与分辨率，支持可选的 <code>cohort-N</code> 与 <code>res-N</code> 标签。</p>
+              <p><strong>配准策略</strong>（按 <a href="#p-age_group"><code>--age-group</code></a> 中说明的 <code>age_months</code> 规则自动判断）：</p>
+              <ul>
+                <li><strong>成人（&ge; 18 岁）：</strong>从 T1w 单阶段直接配准至目标输出空间。</li>
+                <li><strong>婴幼儿（&lt; 5 岁 → <code>MNIInfant:cohort-1..11</code>）与儿童/青少年（5 至 &lt; 18 岁 → <code>MNIPediatricAsym:cohort-2..6</code>）：</strong>自动选择与月龄匹配的 cohort 模板。
+                  <ul>
+                    <li><strong>单阶段配准：</strong>所选 cohort 与 <code>--bold-output-space</code> 一致时启用（对 5 岁以下被试直接传入不带 cohort 的 <code>MNIInfant:res-2</code> 也会自动落位至对应 cohort 并走单阶段直配）。</li>
+                    <li><strong>两阶段配准：</strong>其余情况先由 T1w 配准至适龄 cohort，再配准至目标输出空间（<code>T1w → 适龄 cohort → 目标空间</code>）。</li>
+                  </ul>
+                </li>
+              </ul>
+              <p>所有形变变换会先合并，使 BOLD 仅执行一次重采样。开启 <a href="#p-bold_cifti"><code>--bold-cifti</code></a> 时，体素输出空间固定为 <code>MNI152NLin6Asym:res-2</code>。</p>
+              <p><strong>示例：</strong></p>
+              <div class="pill-row">
+                <span class="pill hl">MNI152NLin6Asym:res-2</span>
+                <span class="pill hl">MNI152NLin2009cAsym:res-2</span>
+                <span class="pill hl">MNIInfant:res-2</span>
+                <span class="pill hl">MNIInfant:cohort-4:res-2</span>
+                <span class="pill hl">MNIPediatricAsym:cohort-2:res-2</span>
+              </div>
             </div>
           </div>
-
-          <h3 id="bold-spatial">空间与重采样</h3>
 
           <div class="param" id="p-bold_surface_spaces">
             <div class="param-head">
@@ -415,42 +486,27 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <div class="param" id="p-bold_output_space">
+          <div class="param" id="p-bold_cifti">
             <div class="param-head">
-              <span class="param-name">--bold-output-space <span class="arg">&lt;SPACE:res-N&gt;</span></span>
-              <span class="badge badge-default">默认：MNI152NLin6Asym:res-2</span>
+              <span class="param-name">--bold-cifti</span>
+              <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>指定 BOLD 体素输出的模板空间与分辨率，支持可选的 cohort 与分辨率设置。</p>
-              <p><strong>配准策略：</strong></p>
-              <ul>
-                <li><strong>成人：</strong>从 T1w 直接配准到指定输出空间。</li>
-                <li><strong>婴幼儿与儿童：</strong>根据 <code>age_months</code> 自动选择适龄的 MNIInfant 或 MNIPediatric cohort。
-                  <ul>
-                    <li>若所选 cohort 与输出空间一致，则从 T1w 直接配准到该空间（单阶段）。</li>
-                    <li>否则，先从 T1w 配准到适龄 cohort，再配准到指定输出空间（两阶段）。</li>
-                  </ul>
-                </li>
-              </ul>
-              <p>所有变换会被合并，使 BOLD 仅重采样一次。</p>
-              <p><strong>年龄检测（<code>age_months</code>）：</strong>自动从 BIDS 的 <code>sessions.tsv</code>（优先）或 <code>participants.tsv</code> 读取年龄。支持字段优先级：<code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code>（岁）。所有年龄统一换算为月（<code>age_months</code>）。</p>
-              <p><strong>适龄模板：</strong></p>
-              <ul>
-                <li>5 岁以下 — <code>MNIInfant</code>（适龄 cohort）。</li>
-                <li>5 岁至 18 岁以下 — <code>MNIPediatricAsym</code>（适龄 cohort）。</li>
-                <li>18 岁及以上 — 成人模板。</li>
-              </ul>
-              <p><strong>示例：</strong></p>
-              <div class="pill-row">
-                <span class="pill hl">MNI152NLin6Asym:res-2</span>
-                <span class="pill hl">MNI152NLin2009cAsym:res-2</span>
-                <span class="pill hl">MNIInfant:cohort-4:res-2</span>
-                <span class="pill hl">MNIPediatricAsym:cohort-2:res-2</span>
-              </div>
+              <p>生成 CIFTI 格式的 BOLD 输出。默认 CIFTI 输出空间为 HCP 风格的 <code>91k</code> 灰质坐标（grayordinate）空间。未指定此选项时默认禁用。</p>
             </div>
           </div>
 
-          <h3 id="bold-motion">头动与 Scrubbing</h3>
+          <h3 id="bold-scrubbing">混杂因素与头动 Scrubbing</h3>
+
+          <div class="param" id="p-bold_skip_frame">
+            <div class="param-head">
+              <span class="param-name">--bold-skip-frame <span class="arg">&lt;N&gt;</span></span>
+              <span class="badge badge-default">默认：0</span>
+            </div>
+            <div class="param-desc">
+              <p>去噪前剔除的 BOLD 初始时间点数。常用于去除受磁共振信号未达稳态影响的前几个非稳态 volume。</p>
+            </div>
+          </div>
 
           <div class="param" id="p-bold_confounds">
             <div class="param-head">
@@ -532,7 +588,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <h3 id="bold-denoise">去噪</h3>
+          <h3 id="bold-denoise">去噪、滤波与平滑</h3>
 
           <div class="param" id="p-bold_denoise">
             <div class="param-head">
@@ -604,12 +660,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：0</span>
             </div>
             <div class="param-desc">
-              <p>空间平滑核大小（毫米），以半高全宽（FWHM）表示。设为 <code>0</code> 可禁用平滑。可提供多个值，从同一去噪后 BOLD 图像生成多个不同平滑程度的输出。</p>
+              <p>统一控制去噪 BOLD、3D 体素级功能指标图以及下游 ROI 提取（ROI 指标表、ROI 时间序列及 Pearson 功能连接）的空间平滑核半高全宽（FWHM，单位 mm）。支持单个非负整数或空格分隔的多个非负整数，例如 <code>0</code>（不平滑，默认）、<code>6</code> 或 <code>0 4 6</code>。</p>
               <p><strong>示例：</strong><code>--bold-smooth-fwhm 0</code>、<code>--bold-smooth-fwhm 4</code>、<code>--bold-smooth-fwhm 4 6 8</code></p>
+              <p><strong>自动开启：</strong><code>--bold-denoise</code>、<code>--bold-confounds</code>（当指定值 &gt; 0 时）。</p>
             </div>
           </div>
 
-          <h3 id="bold-metrics">指标与 ROI</h3>
+          <h3 id="bold-metrics">功能指标与连接组</h3>
 
           <div class="param" id="p-bold_metrics">
             <div class="param-head">
@@ -647,7 +704,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>启用基于图谱的 BOLD 指标 ROI 汇总。对每个配置的脑图谱，在各 ROI 内聚合体素级指标值，并保存为区域级的表格输出。未启用此选项时仅生成体素级指标图。</p>
+              <p>按所选脑图谱与 <a href="#p-bold_smooth_fwhm"><code>--bold-smooth-fwhm</code></a> 指定的各个平滑核，将体素级 BOLD 指标汇总为 ROI 级别统计表。未启用此选项时仅生成体素级指标图。</p>
             </div>
           </div>
 
@@ -657,7 +714,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>从去噪后的 BOLD 图像中提取基于图谱的 ROI 时间序列。需要 <a href="#p-cortex_atlas"><code>--cortex-atlas</code></a>；启用 <a href="#p-bold_roi_pearson_fc"><code>--bold-roi-pearson-fc</code></a> 时自动启用。</p>
+              <p>按 <a href="#p-bold_smooth_fwhm"><code>--bold-smooth-fwhm</code></a> 指定的各个平滑核，从去噪后的 BOLD 图像中提取基于图谱的 ROI 时间序列。需要 <a href="#p-cortex_atlas"><code>--cortex-atlas</code></a>；启用 <a href="#p-bold_roi_pearson_fc"><code>--bold-roi-pearson-fc</code></a> 时自动启用。</p>
               <p>输出保存为 N × T 矩阵（行 = ROI，列 = 时间点）。保存的 ROI 时间序列文件不含表头、索引或 ROI 标签列。</p>
               <p><strong>注意：</strong>虽然时间序列保留完整时间轴，但 z 分数标准化时，各 ROI 的均值与标准差仅使用未被判定为头动伪影的有效帧计算。</p>
             </div>
@@ -669,7 +726,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>在排除被标记为异常头动的时间点后，计算两个有效 ROI 时间序列之间的 Pearson 相关系数，构建静态功能连接矩阵。</p>
+              <p>按 <a href="#p-bold_smooth_fwhm"><code>--bold-smooth-fwhm</code></a> 指定的各个平滑核，计算跨 ROI 的 N × N 静态 Pearson 功能连接矩阵。除非同时启用 <a href="#p-bold_roi_fc_censoring"><code>--bold-roi-fc-censoring</code></a>，否则头动帧处理方式遵循 <a href="#p-bold_scrubbing_strategy"><code>--bold-scrubbing-strategy</code></a>。</p>
               <p>此选项自动启用 <a href="#p-bold_roi_timeseries"><code>--bold-roi-timeseries</code></a>、<a href="#p-bold_denoise"><code>--bold-denoise</code></a> 与 <a href="#p-bold_confounds"><code>--bold-confounds</code></a>。</p>
               <p>输出为 N × N 的 ROI 功能连接矩阵，不含表头或 ROI 标签。</p>
             </div>
@@ -699,7 +756,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
         <section id="dwi-options">
           <h2>DWI 选项</h2>
 
-          <h3 id="dwi-basic">DWI 基础</h3>
+          <h3 id="dwi-correction-alignment">扩散校正与对齐</h3>
 
           <div class="param" id="p-dwi_task_type">
             <div class="param-head">
@@ -721,13 +778,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <ul>
                 <li><code>auto</code> — 根据 BIDS 元数据与被试年龄自动选择最佳可用方法。
                   <ul>
-                    <li>成人：<code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>synb0</code> &gt; <code>none</code>。</li>
-                    <li>婴幼儿/儿童：<code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>none</code>。</li>
+                    <li>成人与儿童/青少年（<code>adult</code> / <code>pediatric</code>）：<code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>synb0</code> &gt; <code>none</code>。</li>
+                    <li>婴幼儿（<code>infant</code>）：<code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>none</code>（<code>synb0</code> 为成人训练模型，婴儿模式下禁用）。</li>
                   </ul>
                 </li>
                 <li><code>pepolar</code> — 使用反向相位编码 b0 图像进行校正（FSL TOPUP）。</li>
                 <li><code>fieldmap</code> — 使用基于 GRE 的场图进行畸变校正。</li>
-                <li><code>synb0</code> — 使用 Synb0-DISCO 合成无畸变 b0 图像进行校正。仅支持成人。</li>
+                <li><code>synb0</code> — 使用 Synb0-DISCO 合成无畸变 b0 图像进行校正。在 <code>--age-group infant</code> 下禁用。</li>
                 <li><code>none</code> — 禁用磁化率畸变校正。</li>
               </ul>
             </div>
@@ -747,42 +804,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <h3 id="dwi-tensor">DTI 与 CSD</h3>
-
-          <div class="param" id="p-dwi_cal_dti">
-            <div class="param-head">
-              <span class="param-name">--dwi-cal-dti</span>
-              <span class="badge badge-flag">布尔参数</span>
-            </div>
-            <div class="param-desc">
-              <p>计算弥散张量成像（DTI）指标。</p>
-              <p>当通过 <code>--fiber-track-algorithm tensor_prob</code> 请求基于张量的纤维追踪，或通过 <code>--dwi-fa-connectome</code> 请求 FA 加权连接组时自动启用。</p>
-            </div>
-          </div>
-
-          <div class="param" id="p-dwi_dti_metrics">
-            <div class="param-head">
-              <span class="param-name">--dwi-dti-metrics <span class="arg">fa md ad rd cl cp cs</span></span>
-              <span class="badge badge-type">字符串</span>
-            </div>
-            <div class="param-desc">
-              <p>指定要计算的 DTI 指标。此参数仅控制生成哪些 DTI 指标——只有当 <a href="#p-dwi_cal_dti"><code>--dwi-cal-dti</code></a> 启用（或被依赖选项自动启用）时才会计算 DTI 指标。</p>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>指标</th><th>说明</th></tr></thead>
-                  <tbody>
-                    <tr><td><code>fa</code></td><td>各向异性分数（fractional anisotropy）</td></tr>
-                    <tr><td><code>md</code></td><td>平均弥散系数（mean diffusivity）</td></tr>
-                    <tr><td><code>ad</code></td><td>轴向弥散系数（axial diffusivity）</td></tr>
-                    <tr><td><code>rd</code></td><td>径向弥散系数（radial diffusivity）</td></tr>
-                    <tr><td><code>cl</code></td><td>线性各向异性（linear anisotropy）</td></tr>
-                    <tr><td><code>cp</code></td><td>扁平各向异性（planar anisotropy）</td></tr>
-                    <tr><td><code>cs</code></td><td>球形各向异性（spherical anisotropy）</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+          <h3 id="dwi-fiber">纤维重建与束追踪</h3>
 
           <div class="param" id="p-dwi_cal_csd">
             <div class="param-head">
@@ -799,13 +821,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <div class="param-head">
               <span class="param-name">--dwi-csd-metrics <span class="arg">wmfod</span></span>
               <span class="badge badge-type">字符串</span>
+              <span class="badge badge-warn">当前版本未支持</span>
             </div>
             <div class="param-desc">
               <p>指定启用 CSD 计算时生成的相关输出。典型输出包括白质纤维方向分布及相关的组织响应成分，具体取决于当前实现。</p>
+              <p><strong>注意：</strong>该参数在当前版本中尚未支持（预留参数，将在后续版本中提供）。</p>
             </div>
           </div>
-
-          <h3 id="dwi-track">纤维追踪</h3>
 
           <div class="param" id="p-dwi_fiber_track">
             <div class="param-head">
@@ -842,8 +864,9 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <p>纤维追踪时生成或筛选的流线数量。</p>
               <p>纤维追踪目前基于 CPU，可能是 OmniPrep 中最耗时的步骤之一。</p>
               <ul>
-                <li><strong>常规处理：</strong>500 万条流线在计算成本与追踪质量之间取得较好平衡。</li>
-                <li><strong>更高质量连接组：</strong>计算时间充足时可使用 1000 万条流线。</li>
+                <li><strong>婴幼儿队列：</strong>推荐 <code>3,000,000</code> 条流线（脑体积较小，兼顾精度与耗时）。</li>
+                <li><strong>常规处理（成人/儿童青少年）：</strong>500 万条流线在计算成本与追踪质量之间取得较好平衡。</li>
+                <li><strong>更高质量连接组（成人/儿童青少年）：</strong>计算时间充足时可使用 1000 万条流线。</li>
                 <li><strong>测试/调试：</strong>可降低该值，如 <code>--fiber-track-select 200000</code>。</li>
               </ul>
             </div>
@@ -855,7 +878,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：5</span>
             </div>
             <div class="param-desc">
-              <p>流线最小长度（毫米）。</p>
+              <p>流线最小长度（毫米；婴幼儿建议设为 <code>3</code> mm）。</p>
             </div>
           </div>
 
@@ -865,7 +888,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：250</span>
             </div>
             <div class="param-desc">
-              <p>流线最大长度（毫米）。</p>
+              <p>流线最大长度（毫米；婴幼儿建议设为 <code>120</code> mm）。</p>
             </div>
           </div>
 
@@ -879,7 +902,42 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
           </div>
 
-          <h3 id="dwi-connectome">连接组</h3>
+          <h3 id="dwi-metrics-connectome">扩散指标与结构连接组</h3>
+
+          <div class="param" id="p-dwi_cal_dti">
+            <div class="param-head">
+              <span class="param-name">--dwi-cal-dti</span>
+              <span class="badge badge-flag">布尔参数</span>
+            </div>
+            <div class="param-desc">
+              <p>计算弥散张量成像（DTI）指标。</p>
+              <p>当通过 <code>--fiber-track-algorithm tensor_prob</code> 请求基于张量的纤维追踪，或通过 <code>--dwi-fa-connectome</code> 请求 FA 加权连接组时自动启用。</p>
+            </div>
+          </div>
+
+          <div class="param" id="p-dwi_dti_metrics">
+            <div class="param-head">
+              <span class="param-name">--dwi-dti-metrics <span class="arg">fa md ad rd cl cp cs</span></span>
+              <span class="badge badge-type">字符串</span>
+            </div>
+            <div class="param-desc">
+              <p>指定要计算的 DTI 指标。此参数仅控制生成哪些 DTI 指标——只有当 <a href="#p-dwi_cal_dti"><code>--dwi-cal-dti</code></a> 启用（或被依赖选项自动启用）时才会计算 DTI 指标。</p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>指标</th><th>说明</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>fa</code></td><td>各向异性分数（fractional anisotropy）</td></tr>
+                    <tr><td><code>md</code></td><td>平均弥散系数（mean diffusivity）</td></tr>
+                    <tr><td><code>ad</code></td><td>轴向弥散系数（axial diffusivity）</td></tr>
+                    <tr><td><code>rd</code></td><td>径向弥散系数（radial diffusivity）</td></tr>
+                    <tr><td><code>cl</code></td><td>线性各向异性（linear anisotropy）</td></tr>
+                    <tr><td><code>cp</code></td><td>扁平各向异性（planar anisotropy）</td></tr>
+                    <tr><td><code>cs</code></td><td>球形各向异性（spherical anisotropy）</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
 
           <div class="param" id="p-dwi_create_connectome">
             <div class="param-head">
@@ -998,6 +1056,51 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --dwi-create-connectome \
   --tck2conn-scale-invnodevol</code></pre>
           </div>
+
+          <h3>婴幼儿跨月龄队列（0–24 月龄，按月龄自动匹配图谱）</h3>
+          <div class="code-block">
+            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
+            <pre><code>docker run -it --rm --gpus all \
+  -v /path/to/bids:/data:ro -v /path/to/output:/out \
+  -v /path/to/license.txt:/license.txt:ro \
+  uxhao/omniprep:latest /data /out participant \
+  --fs-license-file /license.txt \
+  --tasks anat \
+  --age-group infant \
+  --cortex-atlas DK MCRIBS_DK UNC_Wang17 MyersLabonte283 \
+  --subcortex-atlas UNCInfantAAL \
+  --cerebellum-atlas UNC4DCerebAnat22 \
+  --skip-bids-validation --device auto --nthreads 8</code></pre>
+          </div>
+          <p class="xref"><strong>提示：</strong>单月龄新生儿队列也可显式指定固定模板（如 <code>--subcortex-atlas dHCPDrawEM40 --cerebellum-atlas UNC4DCereb00moAnat22</code>）；若同时运行婴幼儿 DWI 纤维追踪，建议配合 <code>--fiber-track-select 3000000 --fiber-track-minlength 3 --fiber-track-maxlength 120</code>。</p>
+        </section>
+
+        <section id="references">
+          <h2>图谱参考文献</h2>
+          <p class="lead-copy">以下为 OmniPrep 内置皮层、皮层下与小脑图谱的原始文献。使用对应图谱发表研究时，请在引用 OmniPrep 的同时一并引用相关图谱文献。</p>
+          <ol class="ref-list">
+            <li id="ref-1">Desikan, R. S., Ségonne, F., Fischl, B., Quinn, B. T., Dickerson, B. C., Blacker, D., et al. (2006). An automated labeling system for subdividing the human cerebral cortex on MRI scans into gyral based regions of interest. <em>NeuroImage</em>, 31(3), 968–980. <a href="https://doi.org/10.1016/j.neuroimage.2006.01.021" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2006.01.021</a></li>
+            <li id="ref-2">Destrieux, C., Fischl, B., Dale, A., &amp; Halgren, E. (2010). Automatic parcellation of human cortical gyri and sulci using standard anatomical nomenclature. <em>NeuroImage</em>, 53(1), 1–15. <a href="https://doi.org/10.1016/j.neuroimage.2010.06.010" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2010.06.010</a></li>
+            <li id="ref-3">Glasser, M. F., Coalson, T. S., Robinson, E. C., Hacker, C. D., Harwell, J., Yacoub, E., et al. (2016). A multi-modal parcellation of human cerebral cortex. <em>Nature</em>, 536(7615), 171–178. <a href="https://doi.org/10.1038/nature18933" target="_blank" rel="noopener">https://doi.org/10.1038/nature18933</a></li>
+            <li id="ref-4">Fan, L., Li, H., Zhuo, J., Zhang, Y., Wang, J., Chen, L., et al. (2016). The Human Brainnetome Atlas: A new brain atlas based on connectional architecture. <em>Cerebral Cortex</em>, 26(8), 3508–3526. <a href="https://doi.org/10.1093/cercor/bhw157" target="_blank" rel="noopener">https://doi.org/10.1093/cercor/bhw157</a></li>
+            <li id="ref-5">Schaefer, A., Kong, R., Gordon, E. M., Laumann, T. O., Zuo, X.-N., Holmes, A. J., et al. (2018). Local-global parcellation of the human cerebral cortex from intrinsic functional connectivity MRI. <em>Cerebral Cortex</em>, 28(9), 3095–3114. <a href="https://doi.org/10.1093/cercor/bhx179" target="_blank" rel="noopener">https://doi.org/10.1093/cercor/bhx179</a></li>
+            <li id="ref-6">Adamson, C. L., Alexander, B., Ball, G., Beare, R., Cheong, J. L. Y., Spittle, A. J., et al. (2020). Parcellation of the neonatal cortex using Surface-based Melbourne Children's Regional Infant Brain atlases (M-CRIB-S). <em>Scientific Reports</em>, 10(1), 4359. <a href="https://doi.org/10.1038/s41598-020-61326-2" target="_blank" rel="noopener">https://doi.org/10.1038/s41598-020-61326-2</a></li>
+            <li id="ref-7">Wang, F., Lian, C., Wu, Z., Zhang, H., Li, T., Meng, Y., et al. (2019). Developmental topography of cortical thickness during infancy. <em>Proceedings of the National Academy of Sciences</em>, 116(32), 15855–15860. <a href="https://doi.org/10.1073/pnas.1821523116" target="_blank" rel="noopener">https://doi.org/10.1073/pnas.1821523116</a></li>
+            <li id="ref-8">Wang, F., Zhang, H., Wu, Z., Hu, D., Zhou, Z., Girault, J. B., et al. (2023). Fine-grained functional parcellation maps of the infant cerebral cortex. <em>eLife</em>, 12, e75401. <a href="https://doi.org/10.7554/eLife.75401" target="_blank" rel="noopener">https://doi.org/10.7554/eLife.75401</a></li>
+            <li id="ref-9">Myers, M. J., Labonte, A. K., Gordon, E. M., Laumann, T. O., Tu, J. C., Wheelock, M. D., et al. (2024). Functional parcellation of the neonatal cortical surface. <em>Cerebral Cortex</em>, 34(2), bhae047. <a href="https://doi.org/10.1093/cercor/bhae047" target="_blank" rel="noopener">https://doi.org/10.1093/cercor/bhae047</a></li>
+            <li id="ref-10">Fischl, B., Salat, D. H., Busa, E., Albert, M., Dieterich, M., Haselgrove, C., et al. (2002). Whole brain segmentation: automated labeling of neuroanatomical structures in the human brain. <em>Neuron</em>, 33(3), 341–355. <a href="https://doi.org/10.1016/S0896-6273(02)00569-X" target="_blank" rel="noopener">https://doi.org/10.1016/S0896-6273(02)00569-X</a></li>
+            <li id="ref-11">Tian, Y., Margulies, D. S., Breakspear, M., &amp; Zalesky, A. (2020). Topographic organization of the human subcortex unveiled with functional connectivity gradients. <em>Nature Neuroscience</em>, 23(11), 1421–1432. <a href="https://doi.org/10.1038/s41593-020-00711-6" target="_blank" rel="noopener">https://doi.org/10.1038/s41593-020-00711-6</a></li>
+            <li id="ref-12">Makropoulos, A., Robinson, E. C., Schuh, A., Wright, R., Fitzgibbon, S., Bozek, J., et al. (2018). The developing human connectome project: A minimal processing pipeline for neonatal cortical surface reconstruction. <em>NeuroImage</em>, 173, 88–112. <a href="https://doi.org/10.1016/j.neuroimage.2018.01.054" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2018.01.054</a></li>
+            <li id="ref-13">Makropoulos, A., Gousias, I. S., Ledig, C., Aljabar, P., Serag, A., Hajnal, J. V., et al. (2014). Automatic whole brain MRI segmentation of the developing neonatal brain. <em>IEEE Transactions on Medical Imaging</em>, 33(9), 1818–1831. <a href="https://doi.org/10.1109/TMI.2014.2322280" target="_blank" rel="noopener">https://doi.org/10.1109/TMI.2014.2322280</a></li>
+            <li id="ref-14">Shi, F., Yap, P.-T., Wu, G., Jia, H., Gilmore, J. H., Lin, W., &amp; Shen, D. (2011). Infant brain atlases from neonates to 1- and 2-year-olds. <em>PLoS ONE</em>, 6(4), e18746. <a href="https://doi.org/10.1371/journal.pone.0018746" target="_blank" rel="noopener">https://doi.org/10.1371/journal.pone.0018746</a></li>
+            <li id="ref-15">Rolls, E. T., Huang, C.-C., Lin, C.-P., Feng, J., &amp; Joliot, M. (2020). Automated anatomical labelling atlas 3. <em>NeuroImage</em>, 206, 116189. <a href="https://doi.org/10.1016/j.neuroimage.2019.116189" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2019.116189</a></li>
+            <li id="ref-16">Buckner, R. L., Krienen, F. M., Castellanos, A., Diaz, J. C., &amp; Yeo, B. T. T. (2011). The organization of the human cerebellum estimated by intrinsic functional connectivity. <em>Journal of Neurophysiology</em>, 106(5), 2322–2345. <a href="https://doi.org/10.1152/jn.00339.2011" target="_blank" rel="noopener">https://doi.org/10.1152/jn.00339.2011</a></li>
+            <li id="ref-17">Nettekoven, C., Zhi, D., Shahshahani, L., Pinho, A. L., Saadon-Grosman, N., Buckner, R. L., et al. (2024). A hierarchical atlas of the human cerebellum for functional precision mapping. <em>Nature Communications</em>, 15(1), 8376. <a href="https://doi.org/10.1038/s41467-024-52371-w" target="_blank" rel="noopener">https://doi.org/10.1038/s41467-024-52371-w</a></li>
+            <li id="ref-18">Diedrichsen, J., Balsters, J. H., Flavell, J., Cussans, E., &amp; Ramnani, N. (2009). A probabilistic MR atlas of the human cerebellum. <em>NeuroImage</em>, 46(1), 39–46. <a href="https://doi.org/10.1016/j.neuroimage.2009.01.045" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2009.01.045</a></li>
+            <li id="ref-19">Sha, Q., Liu, J., Hu, D., Cheng, J., Sun, Y., Wu, Z., et al. (2026). A multimodal atlas of the human cerebellum from birth to 100 years. <em>Manuscript in preparation</em> (UNC 4D Lifespan Cerebellum Atlases v1.0, NITRC: <a href="https://www.nitrc.org/projects/cbl_4d_atlas/" target="_blank" rel="noopener">https://www.nitrc.org/projects/cbl_4d_atlas/</a>).</li>
+            <li id="ref-20">Chen, L., Wu, Z., Hu, D., Wang, Y., Zhao, F., Zhong, T., et al. (2022). A 4D infant brain volumetric atlas based on the UNC/UMN baby connectome project (BCP) cohort. <em>NeuroImage</em>, 253, 119097. <a href="https://doi.org/10.1016/j.neuroimage.2022.119097" target="_blank" rel="noopener">https://doi.org/10.1016/j.neuroimage.2022.119097</a></li>
+            <li id="ref-21">Hu, D., Cheng, J., Han, K., Wu, Z., Yin, W., Sun, Y., et al. (2026). Division-specific organization of a shared functional scaffold in the early-life human brain. <em>bioRxiv</em>. <a href="https://doi.org/10.64898/2026.09.14.751555" target="_blank" rel="noopener">https://doi.org/10.64898/2026.09.14.751555</a></li>
+          </ol>
         </section>
 
         <nav class="doc-pagination">

@@ -2,13 +2,13 @@
 import Layout from '../../../layouts/Layout.astro';
 const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 ---
-<Layout lang="zh" title="处理流程与深度学习模型 — OmniPrep" description="OmniPrep — 统一多模态 MRI 预处理与分析流程。" active="docs">
+<Layout lang="zh" title="处理流程与深度学习模型 — OmniPrep" description="OmniPrep — 面向全生命周期的统一多模态 MRI 预处理与分析流程。" active="docs">
 
     <section class="page-hero">
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>处理流程</div>
         <h1>处理流程</h1>
-        <p class="lead">OmniPrep 如何预处理结构像、功能像与弥散像，以及加速最耗时环节的深度学习模型。</p>
+        <p class="lead">遵循 BIDS 规范的端到端多模态处理框架，涵盖结构像、功能像与弥散像预处理、全生命周期年龄路由与分层质量控制。</p>
       </div>
     </section>
 
@@ -16,10 +16,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <aside class="toc">
         <div class="toc-title">本页目录</div>
         <ul>
-          <li><a class="level-1" href="#pipeline">处理流程</a></li>
-          <li><a href="#pipeline-smri">结构像（T1w）</a></li>
-          <li><a href="#pipeline-fmri">功能像（BOLD）</a></li>
+          <li><a class="level-1" href="#pipeline">多模态处理框架</a></li>
+          <li><a href="#pipeline-smri">结构像（sMRI）</a></li>
+          <li><a href="#pipeline-fmri">功能像（fMRI）</a></li>
           <li><a href="#pipeline-dmri">弥散像（dMRI）</a></li>
+          <li><a class="level-1" href="#atlas-architecture">共享脑图谱库</a></li>
+          <li><a class="level-1" href="#lifespan-routing">全生命周期年龄路由</a></li>
+          <li><a class="level-1" href="#multimodal-qc">多模态质控与分层报告</a></li>
           <li><a class="level-1" href="#deep-learning-models">深度学习模型</a></li>
         </ul>
       </aside>
@@ -27,155 +30,179 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <article class="doc-content">
 
         <section id="pipeline">
-          <h2>处理流程</h2>
-          <p class="lead-copy">OmniPrep 以统一工作流预处理结构像与功能像，并在此基础上额外提供「分析就绪」衍生输出（图谱级形态学、ROI 时间序列、功能/结构连接组）。深度学习步骤替代了传统最耗时的环节，其余步骤与 FreeSurfer / fMRIPrep 保持一致，确保可靠性。</p>
+          <h2>多模态处理框架</h2>
+          <p class="lead-copy">OmniPrep 在单一 Nextflow 工作流中统一完成 sMRI、fMRI 与 dMRI 的预处理、后处理与定量特征提取。每个处理单元先由 sMRI 分支构建共享解剖参考与适龄空间变换并直接传递至 fMRI 与 dMRI，再通过共享脑图谱库输出跨模态脑区一致的分析就绪衍生结果。</p>
 
-          <h3 id="pipeline-smri">结构像（T1w）</h3>
-          <p>流程遵循 FreeSurfer v8.2.0 的 <code>recon-all</code> 序列，用三个深度学习步骤替代其中最耗时的环节。具体步骤按顺序如下：</p>
+          <h3 id="pipeline-smri">结构像（sMRI · T1w）</h3>
+          <p>结构像分支构建全流程共享的解剖主干与空间变换：</p>
           <ol class="steps">
             <li>
-              <h4>头动校正</h4>
-              <p>若同一会话存在多张 T1w 扫描，使用 <code>recon-all -motioncor</code> 进行跨扫描头动校正，并平均为一张头动影响最小的 T1w 图像。</p>
+              <h4>解剖像准备（Anatomical preparation）</h4>
+              <p>若 BIDS 目录含 session 层级，则以单个 session 作为独立处理单元（否则以被试目录为单位）。仅在同一单元内存在多幅 T1w 扫描时执行刚体头动校正（HMC）与平均，跨 session 不合并。随后执行 N4 强度不均匀性（INU）校正，并采用深度学习模型 <strong>HD-BET</strong> 提取脑组织，避免仅合并分割标签派生脑掩模时出现的内部空洞，确保掩膜空间连续。</p>
             </li>
             <li>
-              <h4>体素级脑区分割 <span class="pill hl">深度学习</span></h4>
-              <p><strong>FastSurferCNN</strong> 将全脑分割为皮层与皮层下脑区，替代 FreeSurfer 中最耗时的体素级分割步骤。</p>
+              <h4>组织分割与皮层表面重建（Tissues and surfaces） <span class="pill hl">深度学习</span></h4>
+              <p>由 <strong>FastSurferCNN</strong> 完成全脑皮层与皮层下分割；由 <strong>FastCSR</strong> 基于隐式水平集表征重建保持拓扑完整性的白质与软脑膜皮层表面；随后进行球面膨胀，并通过 <strong>SUGAR</strong> 快速完成至 <code>fsaverage</code> 的刚性与非刚性球面配准。</p>
             </li>
             <li>
-              <h4>N4 偏场校正</h4>
-              <p>基于分割结果生成的脑掩膜，用 N4（SimpleITK）进行强度归一化。</p>
+              <h4>空间标准化（Spatial normalization） <span class="pill hl">深度学习</span></h4>
+              <p>采用对比度无关、解剖感知的 <strong>SynthMorph</strong> 将 T1w 参考对齐至适龄标准体模板（<code>MNI152</code>、<code>MNIPediatricAsym</code> 或 <code>MNIInfant</code>），支持单阶段直配或两阶段组合变换。同时经 ANTs 仿射配准至适龄模板后提取纯刚体旋转与平移分量，并结合 Lanczos 加窗 sinc 重采样完成刚体 <strong>ACPC 对齐</strong>。两套变换仅计算一次，直接传递至下游 fMRI 与 dMRI。</p>
             </li>
             <li>
-              <h4>Talairach 坐标转换、颅骨剥离与标准化</h4>
-              <p>FreeSurfer 常规步骤：Talairach 坐标转换、基于分割掩膜的稳健颅骨剥离，以及强度标准化。</p>
-            </li>
-            <li>
-              <h4>皮层表面重建 <span class="pill hl">深度学习</span></h4>
-              <p><strong>FastCSR</strong>（拓扑保持的表面提取）重建白质与软脑膜表面，随后进行白质填充与皮层下标记。</p>
-            </li>
-            <li>
-              <h4>表面膨胀与球化</h4>
-              <p><code>mris_sphere</code> 将表面膨胀并投影为畸变最小的球面。</p>
-            </li>
-            <li>
-              <h4>皮层表面配准 <span class="pill hl">深度学习</span></h4>
-              <p><strong>SUGAR</strong> 进行刚性与非刚性球面配准，将个体表面对齐到 <code>fsaverage</code> 模板，仅需数秒（同时计算雅可比矩阵用于形态学）。</p>
-            </li>
-            <li>
-              <h4>皮层分区与形态学估计</h4>
-              <p><code>recon-all -cortparc</code> 完成皮层标记，<code>mri_surf2volseg</code> 将标记回投到体素空间；厚度 / 面积 / 体积与统计量遵循 FreeSurfer 约定。</p>
+              <h4>图谱分区与形态学指标（Parcellation &amp; metrics）</h4>
+              <p>共享皮层图谱自 <code>fsaverage</code> 映射至个体表面并投影回体空间，与 SynthMorph 对齐的皮层下及小脑图谱融合。导出区域与全脑形态学指标 CSV（皮层厚度、表面积、灰质体积、曲率、折叠指数及皮层下体积），并同步输出 MNI 与 ACPC 双空间的预处理 sMRI 与对齐图谱。</p>
             </li>
           </ol>
           <p class="xref"><strong>相关：</strong>用 <a href={`${baseUrl}/zh/docs/reference/#atlas-options`}><code>--cortex-atlas</code> / <code>--subcortex-atlas</code> / <code>--cerebellum-atlas</code> 选择分区图谱 ↗</a> · 查看保存到 <a href={`${baseUrl}/zh/docs/outputs/#outputs-recon`}>Recon/ 的结果 ↗</a></p>
 
-          <h3 id="pipeline-fmri">功能像（BOLD）</h3>
+          <h3 id="pipeline-fmri">功能像（fMRI · BOLD）</h3>
+          <p>功能像分支集成畸变校正、单次复合重采样、双时域信号清洗与 GPU 加速指标提取：</p>
           <ol class="steps">
             <li>
-              <h4>头动校正与时间层校正</h4>
-              <p>用 <strong>MCFLIRT</strong>（FSL）估计头动参数，默认以中间帧为参考；当 <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">Brain Imaging Data Structure（BIDS）</a> 元数据含 slice timing 时，用 <strong>3dTshift</strong>（AFNI）做时间层校正（可选）。</p>
+              <h4>BOLD 校正（BOLD correction）</h4>
+              <p>采用 6 自由度刚体头动校正（FSL <strong>MCFLIRT</strong>），参考图像优先取配套 <code>sbref</code> 扫描，否则基于起始非稳态帧平均生成。当 BIDS 元数据含层时间信息时自适应调用 AFNI <strong>3dTshift</strong> 执行层时间校正（STC）。若具备实测场图（直接场图、相位差场图或反向相位编码 EPI），调用 <strong>SDCFlows</strong> 执行磁敏感畸变校正（SDC，反向 PE 模式下启用 Jacobian 强度调制）；缺少场图时自动跳过，BOLD 流程不使用无场图畸变合成。</p>
             </li>
             <li>
-              <h4>磁化率畸变校正（可选）</h4>
-              <p><strong>SDCFlows</strong> 估计 B0 场不均匀性并对畸变进行校正，需提供 fieldmap 数据时启用。</p>
+              <h4>解剖对齐与空间映射（Anatomical alignment） <span class="pill hl">深度学习</span></h4>
+              <p>经 6 自由度刚体配准将 BOLD 对齐至原生 T1w（儿童与成人启用灰白质边界驱动配准 BBR，婴儿模式下禁用 BBR）。头动、畸变（如已估计）、BOLD-to-T1w 与上游 sMRI 的 <strong>SynthMorph</strong> 形变场合并后，以单次三次样条重采样映射至 <code>MNI152</code>、<code>MNIPediatricAsym</code> 或 <code>MNIInfant</code> 空间以减少插值平滑损失。同时将信号投影至个体皮层表面并重采样至 <code>fsaverage</code>（默认 <code>fsaverage6</code>），可选输出 91k CIFTI。</p>
             </li>
             <li>
-              <h4>功能-结构配准</h4>
-              <p>使用 FreeSurfer 的 <strong>边界驱动配准（BBR）</strong>，将头动校正后的 BOLD 刚性配准到个体 T1w，优化灰白质边界对齐。</p>
+              <h4>BOLD 信号清洗（BOLD signal cleaning）</h4>
+              <p>剔除起始非稳态帧（NSS），基于 Power/Jenkinson 帧间位移（FD）与 DVARS 标记高头动离群帧。混淆回归默认整合 Friston-24 头动参数及白质、脑脊液信号的一阶导数与平方项（可选 aCompCor 与 GSR），配合尖峰回归或 PCHIP 插值处理离群帧。去线性趋势后分出双时域分支：带通滤波（默认 <code>0.01–0.08 Hz</code>）或余弦高通滤波序列供 ReHo 与功能连接计算；未滤波全频段序列供频谱与时间尺度指标计算，并支持可选高斯空间平滑。</p>
             </li>
             <li>
-              <h4>空间标准化 <span class="pill hl">深度学习</span></h4>
-              <p><strong>SynthMorph</strong> 在 1 分钟内完成刚性与非刚性体素配准；<strong>SUGAR</strong> 负责皮层表面配准。BOLD 默认投射到 <code>MNI152NLin6Asym</code> 与 <code>fsaverage6</code>（支持其他 TemplateFlow 空间）。</p>
-            </li>
-            <li>
-              <h4>去噪与回归协变量（可选）</h4>
-              <p>去除噪声回归（头动参数、白质/脑脊液信号等）、头动 scrubbing 与带通滤波，由<a href={`${baseUrl}/zh/docs/reference/#bold-denoise`}>去噪选项</a>控制。</p>
-            </li>
-            <li>
-              <h4>分析就绪衍生数据（OmniPrep 特有）</h4>
-              <p>提取 ROI 时间序列、局部指标（ReHo / ALFF / fALFF）以及 ROI 功能连接，输出为 CIFTI/NIfTI 与表格形式。</p>
+              <h4>指标与连接组提取（Metrics &amp; connectome）</h4>
+              <p>由 GPU 加速导出体素级 <strong>ReHo</strong>（基于剔除高头动帧后的滤波序列）以及 <strong>ALFF / mALFF / zALFF / fALFF / INT</strong>（基于完整全频段去噪序列）。共享脑图谱经最近邻重采样后提取标准化 ROI 平均时间序列、ROI 指标统计表及 N × N 静态 Pearson 功能连接矩阵 CSV（可选 Fisher-z 变换与高头动帧剔除）。</p>
             </li>
           </ol>
           <p class="xref"><strong>相关：</strong>完整 BOLD 参数见 <a href={`${baseUrl}/zh/docs/reference/#bold-options`}>BOLD fMRI 参数 ↗</a> · 查看保存到 <a href={`${baseUrl}/zh/docs/outputs/#outputs-bold`}>BOLD/ 的结果 ↗</a></p>
 
-          <h3 id="pipeline-dmri">弥散像（dMRI）</h3>
+          <h3 id="pipeline-dmri">弥散像（dMRI · DWI）</h3>
+          <p>弥散像分支采用刚体 ACPC 对齐而非非线性扭曲至 MNI 空间，以完整保留个体扩散纤维几何方向：</p>
           <ol class="steps">
             <li>
-              <h4>去噪与畸变校正 <span class="pill hl">深度学习</span></h4>
-              <p>dMRI 去噪、涡流/头动校正，以及 B0 场畸变校正（基于 fieldmap 或 <code>--dwi-sdc-method</code> 策略），通过深度学习去噪与畸变校正加速。</p>
+              <h4>扩散伪影校正（Diffusion correction） <span class="pill hl">深度学习</span></h4>
+              <p>基于 <strong>MRtrix3</strong> 依次执行 MP-PCA 热噪声去噪、亚体素 Gibbs 振铃校正、联合头动/涡流与磁敏感畸变校正（FSL <code>topup</code> 与 <code>eddy</code>）以及 ANTs N4 偏置场校正。SDC 自适应支持反向相位编码（<code>pepolar</code>）、GRE <code>fieldmap</code>，并针对缺少实测场图的非婴儿数据支持深度学习无场图畸变合成 <strong>Synb0-DISCO</strong>。</p>
             </li>
             <li>
-              <h4>张量与纤维方向建模</h4>
-              <p>计算 DTI 指标（FA / MD / AD / RD）与约束球面反卷积（CSD）纤维方向分布。</p>
+              <h4>解剖对齐与组织先验（Anatomical alignment）</h4>
+              <p>校正后的平均 <code>b=0</code> 参考图像经刚体配准（ANTs）对齐至原生 T1w，并与上游 sMRI 刚体 ACPC 变换组合，经三次插值重采样至个体 ACPC 空间并同步旋转梯度方向向量（<code>bvec</code>）。五组织类型（<strong>5TT</strong>）先验与灰白质交界掩模（GMWMI）由统一 sMRI 分割结果生成并映射至 ACPC 网格。</p>
             </li>
             <li>
-              <h4>纤维追踪</h4>
-              <p>确定性及概率性（iFOD1 / iFOD2）全脑纤维追踪，支持 SIFT2 过滤。</p>
+              <h4>纤维重建与束追踪（Fiber reconstruction）</h4>
+              <p>DTI 采用加权最小二乘拟合。约束球面反卷积（CSD）纤维方向分布（FOD）随采样方案自适应切换：多壳数据采用 5TT 引导的 <strong>MSMT-CSD</strong>，单壳数据采用 Dhollander 无监督三组织响应函数结合 <strong>SS3T-CSD</strong>，随后执行多组织强度归一化。解剖约束纤维束追踪（<strong>ACT</strong>）以灰白质交界区为种子点，默认采用 <code>iFOD2</code>（亦支持 <code>sd_stream</code>、<code>tensor_prob</code>），并通过 <strong>SIFT2</strong> 估计定量流线权重以校正纤维密度重建偏差。</p>
             </li>
             <li>
-              <h4>分析就绪衍生数据</h4>
-              <p>结构连接组（按纤维数 / FA 加权，可选逆节点体积缩放），以及图谱级 DWI 特征。</p>
+              <h4>扩散指标与结构连接组（Metrics &amp; connectome）</h4>
+              <p>张量拟合导出 FA、MD、AD、RD 及张量形态指标（线性度、平面度与球形度）。已在原生解剖空间融合的共享图谱经纯刚体 ACPC 变换（最近邻插值）映射至个体 ACPC 网格，将 SIFT2 加权（或 FA 加权）流线端点归属至 ROI 节点对，输出对称、零对角线的结构连接矩阵 CSV（可选节点体积倒数缩放）。</p>
             </li>
           </ol>
           <p class="xref"><strong>相关：</strong>完整 DWI 参数见 <a href={`${baseUrl}/zh/docs/reference/#dwi-options`}>DWI 参数 ↗</a> · 查看保存到 <a href={`${baseUrl}/zh/docs/outputs/#outputs-dwi`}>DWI/ 的结果 ↗</a></p>
-          <div class="callout note">
-            <svg class="ci" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <p>对于<strong>婴幼儿与儿童队列</strong>，同样的深度学习流程同样适用：根据 <code>--age-group</code> 自动选择适龄模板（<code>MNIInfant</code> / <code>MNIPediatric</code>），而训练数据中即包含婴儿影像的 <strong>SynthMorph</strong> 则负责这些发育中大脑的体素级空间标准化。</p>
+        </section>
+
+        <section id="atlas-architecture">
+          <h2>共享脑图谱库与跨模态映射</h2>
+          <p class="lead-copy">OmniPrep 将分区定义集中于模块化<strong>三层共享脑图谱库</strong>（皮层 + 皮层下 + 小脑），通过统一标签查找表（LUT）同时支持成人/通用图谱、0–24 月龄婴幼儿图谱及自定义图谱。</p>
+          <p>为避免不必要的非线性往返插值并保证形态学、功能连接（FC）与结构连接（SC）的 ROI 编号严格一一对应，所有皮层、皮层下与小脑分区会<strong>先在个体原生解剖空间完成融合</strong>，再按模态目标网格执行特异性映射：</p>
+          <ul>
+            <li><strong>sMRI：</strong>提取皮层与皮层下 ROI 形态学指标，并输出 MNI 与 ACPC 双空间对齐图谱。</li>
+            <li><strong>fMRI：</strong>随 sMRI 的 <strong>SynthMorph</strong> 变换链经最近邻插值映射至标准模板空间，提取 ROI 时间序列、局部指标与 FC 矩阵。</li>
+            <li><strong>dMRI：</strong>仅经纯刚体 <strong>ACPC</strong> 变换（最近邻插值）映射至个体 ACPC 空间，避免非线性形变扭曲扩散纤维方向。</li>
+          </ul>
+          <p class="xref"><strong>图谱清单与参考文献：</strong>查看全部成人与婴幼儿内置图谱及对应引用文献，参见<a href={`${baseUrl}/zh/docs/reference/#atlas-options`}>图谱与 ROI 选项 ↗</a></p>
+        </section>
+
+        <section id="lifespan-routing">
+          <h2>全生命周期年龄路由与婴儿分支</h2>
+          <p class="lead-copy">OmniPrep 自动从 BIDS 的 <code>sessions.tsv</code>（纵向队列优先）或 <code>participants.tsv</code> 读取扫描期准确年龄，字段优先级为 <code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code>（岁），统一换算为 <code>age_months</code>；缺省时按 <code>--age-group</code> 回退（<code>infant</code>：12 月龄，<code>pediatric</code>：120 月龄，<code>adult</code>：288 月龄）。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>处理模块</th><th><code>infant</code>（&lt; 2 岁）</th><th><code>pediatric</code>（2 至 &lt; 18 岁）与 <code>adult</code>（&ge; 18 岁）</th></tr></thead>
+              <tbody>
+                <tr><td><strong>结构像（<code>anat</code>）</strong></td><td>专用婴幼儿流程：<strong>d-SynthStrip</strong> 颅骨剥离、NiftyReg 仿射对齐、<strong>BIBSNet</strong> 组织与皮层下分割、<strong>Infant-FreeSurfer</strong> 表面重建（12 月龄以下采用婴儿专用 eTIV 估算），以及 <strong>S3Reg</strong> 球面配准（按 <code>age_months</code> 自动匹配 UNC 婴儿球面模板）。</td><td>共享标准流程：<strong>HD-BET</strong> 颅骨剥离、<strong>FastSurferCNN</strong> 分割、<strong>FastCSR</strong> 表面重建与 <strong>SUGAR</strong> 球面配准。</td></tr>
+                <tr><td><strong>脑图谱分区</strong></td><td>经 S3Reg 球面对齐后，婴幼儿皮层表面图谱（<code>DK</code>、<code>MCRIBS_DK/DKT</code>、<code>UNC_Wang06/17/432</code>、<code>MyersLabonte283/23N</code>）可在 0–24 月龄统一使用。体素皮层下图谱（<code>UNCInfantAAL</code>、<code>UNCInfantAAL_MNI</code>）与小脑图谱（<code>UNC4DCereb*</code>）支持按月龄自动匹配最近模板，全队列输出统一 ROI。</td><td>直接使用常规固定皮层、皮层下及小脑图谱。</td></tr>
+                <tr><td><strong>体素空间模板路由（BOLD 与 DWI ACPC）</strong></td><td colspan="2">所有模式下均由精确 <code>age_months</code> 自动驱动：&lt; 5 岁 → <code>MNIInfant</code>（<code>cohort-1</code>–<code>cohort-11</code>）；5 至 &lt; 18 岁 → <code>MNIPediatricAsym</code>（<code>cohort-2</code>–<code>cohort-6</code>）；&ge; 18 岁 → 成人标准空间（如 <code>MNI152</code>）。BOLD 目标空间与适龄队列一致时单阶段直配，否则经两阶段复合形变场（<code>T1w → 适龄队列 → 目标空间</code>）仅执行一次重采样；DWI ACPC 对齐同步复用上述适龄模板。</td></tr>
+                <tr><td><strong>功能与弥散适配</strong></td><td>BOLD 采用面向婴幼儿的刚体配准策略（禁用低灰白质对比度下不可靠的 BBR）；DWI 禁用成人训练的 <strong>Synb0-DISCO</strong>（<code>auto</code> 顺序为 <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>none</code>）。</td><td>BOLD 采用标准边界驱动配准（BBR）；DWI 的 <code>auto</code> 顺序为 <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>synb0</code> &gt; <code>none</code>。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="xref"><strong>参数详情：</strong>月龄分段阈值与图谱配置详见 <a href={`${baseUrl}/zh/docs/reference/#p-age_group`}><code>--age-group</code> ↗</a></p>
+        </section>
+
+        <section id="multimodal-qc">
+          <h2>集成化多模态质控与分层报告</h2>
+          <p class="lead-copy">质量控制内嵌于全部三种模态，并汇聚为三级标准化报告：</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>轨道 / 层级</th><th>评估内容</th></tr></thead>
+              <tbody>
+                <tr><td><strong>结构像 QC</strong></td><td>脑掩膜完整性、组织分割、白质/软脑膜表面重建以及 SynthMorph 标准模板与 ACPC 双空间配准质量。</td></tr>
+                <tr><td><strong>功能像 QC</strong></td><td>FD/DVARS 头动统计与离群帧、BOLD-to-T1w 及模板共配准精度、去噪前后信号残留方差与地毯图（carpet plot）。</td></tr>
+                <tr><td><strong>扩散像 QC</strong></td><td>伪影与畸变校正效果、DWI-to-T1w 与 ACPC 对齐质量、头动统计及逐层信号离群特征。</td></tr>
+                <tr><td><strong>分层报告</strong></td><td><strong>RUN</strong>（工作流状态、性能与时间线）、<strong>SUBJECT</strong>（个体多模态诊断 SVG 与质控指标）、<strong>COHORT</strong>（队列分布与基于阈值的样本剔除标记），各级均导出交互式 HTML 与结构化 JSON/TSV 表格。</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
         <section id="deep-learning-models">
           <h2>深度学习模型</h2>
-          <p class="lead-copy">OmniPrep 采用四个深度学习模块，替代最耗时的传统环节，其余步骤仍保持 FreeSurfer / fMRIPrep 的可靠性。以下逐一介绍每个模型。</p>
+          <p class="lead-copy">OmniPrep 集成一系列深度学习模块，用于加速传统最耗时的关键步骤，并为婴幼儿等特殊发育阶段提供专用稳健性。</p>
 
           <div class="table-wrap">
             <table>
-              <thead><tr><th>模型</th><th>替代的传统步骤</th><th>应用场景</th><th>处理速度</th></tr></thead>
+              <thead><tr><th>模型</th><th>任务 / 替代步骤</th><th>适用分支与模态</th></tr></thead>
               <tbody>
-                <tr><td><strong>FastSurferCNN</strong></td><td>体素级脑区分割</td><td>结构像（T1w）</td><td>约 1 分钟</td></tr>
-                <tr><td><strong>FastCSR</strong></td><td>皮层表面重建</td><td>结构像（T1w）</td><td>—</td></tr>
-                <tr><td><strong>SUGAR</strong></td><td>皮层表面配准</td><td>结构像 + BOLD 表面</td><td>数秒</td></tr>
-                <tr><td><strong>SynthMorph</strong></td><td>体素级空间标准化</td><td>BOLD + 婴幼儿队列</td><td>&lt; 1 分钟</td></tr>
+                <tr><td><strong>HD-BET</strong></td><td>颅骨剥离（连续无空洞脑掩膜）</td><td>儿童青少年与成人 · sMRI</td></tr>
+                <tr><td><strong>FastSurferCNN</strong></td><td>全脑皮层与皮层下分割</td><td>儿童青少年与成人 · sMRI</td></tr>
+                <tr><td><strong>FastCSR</strong></td><td>隐式水平集皮层表面重建</td><td>儿童青少年与成人 · sMRI</td></tr>
+                <tr><td><strong>SUGAR</strong></td><td>刚性与非刚性球面表面配准</td><td>儿童青少年与成人 · sMRI / fMRI</td></tr>
+                <tr><td><strong>SynthMorph</strong></td><td>对比度无关的体素空间标准化</td><td>全生命周期 · sMRI / fMRI / 图谱</td></tr>
+                <tr><td><strong>Synb0-DISCO</strong></td><td>无场图合成无畸变 <code>b=0</code> 校正</td><td>儿童青少年与成人 · dMRI（缺场图时）</td></tr>
+                <tr><td><strong>d-SynthStrip</strong></td><td>婴幼儿颅骨剥离</td><td>婴幼儿（&lt; 2 岁）· sMRI</td></tr>
+                <tr><td><strong>BIBSNet</strong></td><td>nnU-Net 婴幼儿组织与皮层下分割</td><td>婴幼儿（&lt; 2 岁）· sMRI</td></tr>
+                <tr><td><strong>S3Reg</strong></td><td>按月龄匹配的婴幼儿球面表面配准</td><td>婴幼儿（&lt; 2 岁）· sMRI</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">FastSurferCNN — 体素级脑区分割</span>
-              <span class="badge badge-type">结构像</span>
+              <span class="param-name">成人与儿童青少年结构像加速模块</span>
+              <span class="badge badge-type">HD-BET · FastSurferCNN · FastCSR · SUGAR</span>
             </div>
             <div class="param-desc">
-              <p>深度学习架构，通过多切片信息聚合将全脑精准分割为 <strong>95 个皮层与皮层下结构</strong>，采用竞争性密集块与跳跃路径架构。它替代了 FreeSurfer 中最耗时的体素级步骤，约 <strong>1 分钟</strong>即可完成全脑精准分割。</p>
+              <p><strong>HD-BET</strong> 生成空间连续、无内部空洞的脑掩膜；<strong>FastSurferCNN</strong> 在约 1 分钟内完成 95 个皮层与皮层下结构分割；<strong>FastCSR</strong> 通过隐式水平集表征实现拓扑保持的白质与软脑膜表面重建；<strong>SUGAR</strong> 在数秒内完成至 <code>fsaverage</code> 的刚性与非刚性球面配准。</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">FastCSR — 皮层表面重建</span>
-              <span class="badge badge-type">结构像</span>
+              <span class="param-name">SynthMorph — 全生命周期体素标准化</span>
+              <span class="badge badge-type">sMRI · fMRI · 图谱</span>
             </div>
             <div class="param-desc">
-              <p>基于 FastSurferCNN 的分割结果重建<strong>白质与软脑膜表面</strong>。它通过<strong>水平集（level-set）隐式表示</strong>皮层表面，并采用<strong>拓扑保持</strong>的表面提取方法生成三角网格，大幅加速表面重建。</p>
+              <p>解剖感知、采集无关的联合配准网络，训练数据覆盖多种对比度并包含<strong>婴儿影像</strong>。它驱动向 <code>MNI152</code>、<code>MNIPediatricAsym</code> 与 <code>MNIInfant</code> 的单阶段/两阶段空间标准化，以及体素级皮层下和小脑图谱向个体原生空间的直接配准。</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">SUGAR — 皮层表面配准</span>
-              <span class="badge badge-type">结构像 + BOLD</span>
+              <span class="param-name">婴幼儿专用模块</span>
+              <span class="badge badge-type">d-SynthStrip · BIBSNet · S3Reg</span>
             </div>
             <div class="param-desc">
-              <p>球面超快图注意力框架，用于皮层表面配准。它同时执行<strong>刚性与非刚性球面配准</strong>，在<strong>数秒内</strong>将个体表面对齐到 <code>fsaverage</code> 模板，并沿途计算雅可比矩阵供形态学使用。</p>
+              <p>针对早期大脑快速形态变化、髓鞘化不成熟及灰白质对比度反转特征设计：<strong>d-SynthStrip</strong> 替代 HD-BET 完成颅骨剥离，<strong>BIBSNet</strong> 替代 FastSurferCNN 完成组织与皮层下分割，<strong>S3Reg</strong> 替代 SUGAR 将个体皮层球面配准至对应月龄的 UNC 婴儿球面模板。</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">SynthMorph — 体素级空间标准化</span>
-              <span class="badge badge-type">BOLD + 婴幼儿</span>
+              <span class="param-name">Synb0-DISCO — 无场图扩散畸变校正</span>
+              <span class="badge badge-type">dMRI（非婴儿）</span>
             </div>
             <div class="param-desc">
-              <p>解剖感知、采集无关的联合配准网络。它在<strong>1 分钟内</strong>完成<strong>刚性与非刚性体素配准</strong>，将 BOLD 数据投射到 <code>MNI152NLin6Asym</code>。关键之处在于：其训练集包含了<strong>婴儿影像（波士顿儿童医院）</strong>，因此能稳健地标准化发育中的大脑——这正是 OmniPrep 全生命周期覆盖能力的基础。</p>
+              <p>面向缺少反向相位编码扫描或 GRE 场图的历史儿童青少年与成人数据集，利用 T1w 与畸变 DWI 合成无畸变 <code>b=0</code> 参考图像完成校正。因预训练权重面向成熟大脑，在 <code>--age-group infant</code> 模式下自动禁用。</p>
             </div>
           </div>
         </section>

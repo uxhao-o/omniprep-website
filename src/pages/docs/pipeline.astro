@@ -2,13 +2,13 @@
 import Layout from '../../layouts/Layout.astro';
 const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 ---
-<Layout lang="en" title="Processing Pipeline &amp; Deep-Learning Models — OmniPrep" description="OmniPrep — unified multimodal MRI preprocessing and analysis pipeline." active="docs">
+<Layout lang="en" title="Processing Pipeline &amp; Deep-Learning Models — OmniPrep" description="OmniPrep — unified multimodal MRI preprocessing and analysis pipeline across the lifespan." active="docs">
 
     <section class="page-hero">
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/`}>Home</a><span class="sep">/</span><a href={`${baseUrl}/docs/`}>Documentation</a><span class="sep">/</span>Processing pipeline</div>
         <h1>Processing Pipeline</h1>
-        <p class="lead">How OmniPrep preprocesses structural, functional and diffusion images, and the deep-learning models that accelerate the slowest stages.</p>
+        <p class="lead">An end-to-end, BIDS-compliant multimodal framework spanning structural, functional, and diffusion MRI, age-adaptive routing, and hierarchical quality control.</p>
       </div>
     </section>
 
@@ -16,10 +16,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <aside class="toc">
         <div class="toc-title">On this page</div>
         <ul>
-          <li><a class="level-1" href="#pipeline">Processing pipeline</a></li>
-          <li><a href="#pipeline-smri">Structural (T1w)</a></li>
-          <li><a href="#pipeline-fmri">Functional (BOLD)</a></li>
-          <li><a href="#pipeline-dmri">Diffusion (dMRI)</a></li>
+          <li><a class="level-1" href="#pipeline">Processing framework</a></li>
+          <li><a href="#pipeline-smri">Structural MRI (sMRI)</a></li>
+          <li><a href="#pipeline-fmri">Functional MRI (fMRI)</a></li>
+          <li><a href="#pipeline-dmri">Diffusion MRI (dMRI)</a></li>
+          <li><a class="level-1" href="#atlas-architecture">Shared brain atlas library</a></li>
+          <li><a class="level-1" href="#lifespan-routing">Lifespan age routing</a></li>
+          <li><a class="level-1" href="#multimodal-qc">Multimodal QC &amp; reports</a></li>
           <li><a class="level-1" href="#deep-learning-models">Deep-learning models</a></li>
         </ul>
       </aside>
@@ -27,155 +30,179 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <article class="doc-content">
 
         <section id="pipeline">
-          <h2>Processing pipeline</h2>
-          <p class="lead-copy">OmniPrep preprocesses structural and functional images in a unified workflow, adding analysis-ready derivatives (atlas-based morphometry, ROI time series, functional/structural connectomes) on top. Deep-learning steps replace the slowest traditional stages; the rest stays consistent with FreeSurfer / fMRIPrep for reliability.</p>
+          <h2>Multimodal processing framework</h2>
+          <p class="lead-copy">OmniPrep unifies sMRI, fMRI, and dMRI preprocessing, post-processing, and quantitative feature extraction in a single Nextflow workflow. In each processing unit, the sMRI branch builds a shared anatomical reference and age-appropriate spatial transforms that are passed directly to fMRI and dMRI, while a shared atlas library produces region-aligned derivatives across modalities.</p>
 
-          <h3 id="pipeline-smri">Structural MRI (T1w)</h3>
-          <p>The workflow mirrors FreeSurfer v8.2.0's <code>recon-all</code> sequence, with three deep-learning replacements for the slowest stages. Steps in order:</p>
+          <h3 id="pipeline-smri">Structural MRI (sMRI · T1w)</h3>
+          <p>The structural branch constructs the anatomical backbone and shared transforms reused across all downstream modalities:</p>
           <ol class="steps">
             <li>
-              <h4>Motion correction</h4>
-              <p>If multiple T1w scans exist per session, <code>recon-all -motioncor</code> aligns them and averages into a single motion-minimized T1w image.</p>
+              <h4>Anatomical preparation</h4>
+              <p>Each BIDS session (or subject when no session level is present) is processed as an independent unit. When multiple T1w scans exist within the same session, rigid head-motion correction and averaging are applied (scans are never merged across sessions). Intensity non-uniformity (INU) correction is performed via N4, and brain extraction uses <strong>HD-BET</strong> to produce continuous, hole-free brain masks.</p>
             </li>
             <li>
-              <h4>Volumetric segmentation <span class="pill hl">deep learning</span></h4>
-              <p><strong>FastSurferCNN</strong> segments the whole brain into cortical + subcortical regions — replacing FreeSurfer's most time-consuming volumetric step.</p>
-            </li>
-            <li>
-              <h4>N4 bias-field correction</h4>
-              <p>Intensity normalization via N4 (SimpleITK), referencing a brain mask derived from the segmentation.</p>
-            </li>
-            <li>
-              <h4>Talairach transform, skull stripping &amp; normalization</h4>
-              <p>Standard FreeSurfer steps: Talairach coordinate transform, robust skull stripping from the segmentation mask, and intensity normalization.</p>
-            </li>
-            <li>
-              <h4>Cortical surface reconstruction <span class="pill hl">deep learning</span></h4>
-              <p><strong>FastCSR</strong> reconstructs white-matter and pial surfaces (topology-preserving), followed by white-matter fill and subcortical labeling.</p>
-            </li>
-            <li>
-              <h4>Surface inflation &amp; spherical projection</h4>
-              <p><code>mris_sphere</code> inflates and projects each surface to a sphere with minimal distortion.</p>
-            </li>
-            <li>
-              <h4>Cortical surface registration <span class="pill hl">deep learning</span></h4>
-              <p><strong>SUGAR</strong> performs rigid + non-rigid spherical registration, aligning each subject's surface to the <code>fsaverage</code> template in seconds (Jacobian computed for morphometry).</p>
-            </li>
-            <li>
-              <h4>Cortical parcellation &amp; morphometry</h4>
-              <p><code>recon-all -cortparc</code> labels the cortex; <code>mri_surf2volseg</code> projects labels back into the volume. Thickness / area / volume and statistics follow FreeSurfer conventions.</p>
-            </li>
-          </ol>
-          <p class="xref"><strong>Related:</strong> choose the parcellation atlases with <a href={`${baseUrl}/docs/reference/#atlas-options`}><code>--cortex-atlas</code> / <code>--subcortex-atlas</code> / <code>--cerebellum-atlas</code> ↗</a> · see what outputs in <a href={`${baseUrl}/docs/outputs/#outputs-recon`}>Recon/ ↗</a></p>
-
-          <h3 id="pipeline-fmri">Functional MRI (BOLD)</h3>
-          <ol class="steps">
-            <li>
-              <h4>Motion &amp; slice-timing correction</h4>
-              <p>Head motion is estimated with <strong>MCFLIRT</strong> (FSL), reference = middle volume (or averaged dummy scans). Slice-timing correction via <strong>3dTshift</strong> (AFNI) when <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">Brain Imaging Data Structure (BIDS)</a> metadata includes slice times (optional).</p>
-            </li>
-            <li>
-              <h4>Susceptibility distortion correction (optional)</h4>
-              <p><strong>SDCFlows</strong> estimates B0 field-inhomogeneity maps and corrects distortions when fieldmap data is available.</p>
-            </li>
-            <li>
-              <h4>Co-registration</h4>
-              <p>FreeSurfer's <strong>boundary-based registration (BBR)</strong> rigidly aligns motion-corrected BOLD to the native T1w, optimizing the gray/white boundary.</p>
+              <h4>Tissues and surfaces <span class="pill hl">deep learning</span></h4>
+              <p><strong>FastSurferCNN</strong> performs whole-brain cortical and subcortical segmentation. <strong>FastCSR</strong> reconstructs topology-preserving white-matter and pial cortical surfaces from implicit level-set representations, followed by spherical inflation and rapid rigid plus non-rigid spherical registration to <code>fsaverage</code> using <strong>SUGAR</strong>.</p>
             </li>
             <li>
               <h4>Spatial normalization <span class="pill hl">deep learning</span></h4>
-              <p><strong>SynthMorph</strong> performs rigid + non-rigid volumetric registration in under a minute; <strong>SUGAR</strong> handles cortical surface alignment. BOLD is projected to <code>MNI152NLin6Asym</code> and <code>fsaverage6</code> by default (other TemplateFlow spaces supported).</p>
+              <p>Contrast-agnostic, anatomy-aware <strong>SynthMorph</strong> registers the T1w reference to an age-matched volumetric template (<code>MNI152</code>, <code>MNIPediatricAsym</code>, or <code>MNIInfant</code>) using single- or two-stage composed warps. In parallel, a pure rigid <strong>ACPC alignment</strong> transform is extracted from affine alignment to the age-matched template and applied via Lanczos windowed-sinc resampling. Both transforms are computed once and passed directly to fMRI and dMRI.</p>
             </li>
             <li>
-              <h4>Denoising &amp; confounds (optional)</h4>
-              <p>Nuisance regression (motion parameters, WM/CSF signals, etc.), motion scrubbing, and band-pass filtering — controlled by the <a href={`${baseUrl}/docs/reference/#bold-denoise`}>denoising options</a>.</p>
-            </li>
-            <li>
-              <h4>Analysis-ready derivatives (OmniPrep extra)</h4>
-              <p>ROI time series, local metrics (ReHo/ALFF/fALFF), and ROI functional connectivity are extracted into CIFTI/NIfTI and tabular outputs.</p>
+              <h4>Parcellation &amp; metrics</h4>
+              <p>Shared cortical atlases are mapped from <code>fsaverage</code> to individual surfaces and projected into native volume, where they are merged with SynthMorph-aligned subcortical and cerebellar atlases. Regional and global morphometric measures (thickness, surface area, gray-matter volume, curvature, folding index, and subcortical volumes) are exported as CSV tables alongside preprocessed sMRI and aligned atlases in both MNI and ACPC spaces.</p>
             </li>
           </ol>
-          <p class="xref"><strong>Related:</strong> full BOLD options at <a href={`${baseUrl}/docs/reference/#bold-options`}>BOLD fMRI options ↗</a> · see what outputs in <a href={`${baseUrl}/docs/outputs/#outputs-bold`}>BOLD/ ↗</a></p>
+          <p class="xref"><strong>Related:</strong> choose parcellation atlases with <a href={`${baseUrl}/docs/reference/#atlas-options`}><code>--cortex-atlas</code> / <code>--subcortex-atlas</code> / <code>--cerebellum-atlas</code> ↗</a> · see outputs in <a href={`${baseUrl}/docs/outputs/#outputs-recon`}>Recon/ ↗</a></p>
 
-          <h3 id="pipeline-dmri">Diffusion MRI (dMRI)</h3>
+          <h3 id="pipeline-fmri">Functional MRI (fMRI · BOLD)</h3>
+          <p>The functional branch combines distortion-aware correction, single-shot spatial resampling, dual-branch signal cleaning, and GPU-accelerated feature extraction:</p>
           <ol class="steps">
             <li>
-              <h4>Denoising &amp; distortion correction <span class="pill hl">deep learning</span></h4>
-              <p>dMRI denoising, eddy-current / motion correction, and B0-field unwarping (fieldmap-based or <code>--dwi-sdc-method</code> strategies), accelerated by deep-learning denoising and distortion correction.</p>
+              <h4>BOLD correction</h4>
+              <p>Six-DOF rigid head-motion correction (FSL <strong>MCFLIRT</strong>) aligns each volume to a reference image (preferring an accompanying <code>sbref</code> scan, or averaged initial volumes). Slice-timing correction (AFNI <strong>3dTshift</strong>) runs adaptively when BIDS metadata provides slice times. When measured fieldmaps (direct fieldmap, phase-difference, or reverse-PE EPI) exist, <strong>SDCFlows</strong> performs susceptibility distortion correction (SDC) with Jacobian modulation for reverse-PE EPI; SDC is skipped automatically when no fieldmap is available (no fieldmap-free synthesis is used for BOLD).</p>
             </li>
             <li>
-              <h4>Tensor &amp; fiber-orientation modeling</h4>
-              <p>DTI metrics (FA/MD/AD/RD) and constrained spherical deconvolution (CSD) fiber orientation distributions.</p>
+              <h4>Anatomical alignment <span class="pill hl">deep learning</span></h4>
+              <p>A 6-DOF rigid BOLD-to-T1w coregistration aligns functional data to native T1w (boundary-based registration BBR for pediatric/adult cohorts; infant-adapted coregistration without BBR for infants). Head-motion, SDC (when estimated), BOLD-to-T1w, and upstream sMRI <strong>SynthMorph</strong> warps are composed for single-shot cubic-spline resampling into <code>MNI152</code>, <code>MNIPediatricAsym</code>, or <code>MNIInfant</code>. BOLD signals are also projected onto individual cortical meshes and resampled to <code>fsaverage</code> (default <code>fsaverage6</code>), with optional 91k CIFTI output.</p>
             </li>
             <li>
-              <h4>Tractography</h4>
-              <p>Deterministic and probabilistic (iFOD1/iFOD2) whole-brain tractography with SIFT2 filtering.</p>
+              <h4>BOLD signal cleaning</h4>
+              <p>Initial non-steady-state (NSS) volumes are discarded, and motion outliers are flagged using framewise displacement (Power or Jenkinson FD) and DVARS. Nuisance regression defaults to Friston-24 motion parameters plus WM/CSF signals with derivatives and squares (optional aCompCor and GSR), paired with spike regression or PCHIP interpolation scrubbing. After linear detrending, two temporal branches are produced: a band-pass (default <code>0.01–0.08 Hz</code>) or cosine high-pass filtered series for ReHo and connectivity, and an unfiltered broadband series for spectral metrics, each with optional Gaussian spatial smoothing.</p>
             </li>
             <li>
-              <h4>Analysis-ready derivatives</h4>
-              <p>Structural connectomes (weighted by streamline count / FA, optional inverse-node-volume scaling), plus atlas-based DWI features.</p>
+              <h4>Metrics &amp; connectome</h4>
+              <p>GPU-accelerated voxelwise metrics include <strong>ReHo</strong> (computed on motion-censored filtered series) and <strong>ALFF / mALFF / zALFF / fALFF / INT</strong> (computed on the full broadband series). Shared atlases resampled via nearest-neighbor interpolation extract standardized ROI time series, ROI metric summaries, and N × N static Pearson functional connectivity matrices (optional Fisher-z transform and frame censoring) as CSV files.</p>
             </li>
           </ol>
-          <p class="xref"><strong>Related:</strong> full DWI options at <a href={`${baseUrl}/docs/reference/#dwi-options`}>DWI options ↗</a> · see what outputs in <a href={`${baseUrl}/docs/outputs/#outputs-dwi`}>DWI/ ↗</a></p>
-          <div class="callout note">
-            <svg class="ci" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <p>For <strong>infant and pediatric cohorts</strong>, the same deep-learning pipeline applies: the age-matched templates (<code>MNIInfant</code> / <code>MNIPediatric</code>) are selected automatically from <code>--age-group</code>, and <strong>SynthMorph</strong> — whose training data includes infant scans — drives the volumetric spatial normalization for these developing brains.</p>
+          <p class="xref"><strong>Related:</strong> full BOLD options at <a href={`${baseUrl}/docs/reference/#bold-options`}>BOLD fMRI options ↗</a> · see outputs in <a href={`${baseUrl}/docs/outputs/#outputs-bold`}>BOLD/ ↗</a></p>
+
+          <h3 id="pipeline-dmri">Diffusion MRI (dMRI · DWI)</h3>
+          <p>The diffusion branch preserves native fiber geometry by aligning DWI rigidly to individual ACPC-oriented T1w space rather than warping diffusion images nonlinearly into MNI space:</p>
+          <ol class="steps">
+            <li>
+              <h4>Diffusion correction <span class="pill hl">deep learning</span></h4>
+              <p>Built on <strong>MRtrix3</strong>, raw DWI undergoes MP-PCA thermal denoising, subvoxel Gibbs ringing removal, joint eddy-current, motion, and susceptibility distortion correction (FSL <code>topup</code> &amp; <code>eddy</code>), and ANTs N4 bias-field correction. SDC adaptively selects reverse-PE (<code>pepolar</code>), GRE <code>fieldmap</code>, or—for non-infant cohorts lacking fieldmaps—deep-learning synthetic undistorted <code>b=0</code> correction via <strong>Synb0-DISCO</strong>.</p>
+            </li>
+            <li>
+              <h4>Anatomical alignment</h4>
+              <p>The corrected mean <code>b=0</code> reference is rigidly coregistered (ANTs) to native T1w and composed with the upstream sMRI rigid ACPC transform. DWI is resampled via cubic interpolation into individual ACPC space with synchronized gradient-direction (<code>bvec</code>) rotation. Five-tissue-type (<strong>5TT</strong>) anatomical priors and gray–white matter interface (GMWMI) masks are derived from unified sMRI segmentation and mapped to the ACPC grid.</p>
+            </li>
+            <li>
+              <h4>Fiber reconstruction</h4>
+              <p>DTI is fitted via weighted least squares. Constrained spherical deconvolution (CSD) fiber orientation distributions (FODs) adapt automatically to the acquisition scheme: 5TT-guided <strong>MSMT-CSD</strong> for multi-shell data and unsupervised Dhollander <strong>SS3T-CSD</strong> for single-shell data, followed by multi-tissue intensity normalization. Anatomically constrained tractography (<strong>ACT</strong>) seeds from the GMWMI (default <code>iFOD2</code>; also supports <code>sd_stream</code> and <code>tensor_prob</code>), with <strong>SIFT2</strong> estimating quantitative streamline weights to reduce density reconstruction bias.</p>
+            </li>
+            <li>
+              <h4>Metrics &amp; connectome</h4>
+              <p>Tensor fitting exports scalar maps for FA, MD, AD, RD, and tensor-shape metrics (linear, planar, and spherical anisotropy). Shared atlases fused in native anatomical space are mapped rigidly to the individual ACPC grid with nearest-neighbor interpolation, assigning SIFT2-weighted (or FA-weighted) streamline endpoints to ROI pairs to produce symmetric, zero-diagonal structural connectome CSV matrices (with optional inverse-node-volume scaling).</p>
+            </li>
+          </ol>
+          <p class="xref"><strong>Related:</strong> full DWI options at <a href={`${baseUrl}/docs/reference/#dwi-options`}>DWI options ↗</a> · see outputs in <a href={`${baseUrl}/docs/outputs/#outputs-dwi`}>DWI/ ↗</a></p>
+        </section>
+
+        <section id="atlas-architecture">
+          <h2>Shared brain atlas library &amp; cross-modal mapping</h2>
+          <p class="lead-copy">OmniPrep centralizes parcellation definitions in a modular <strong>3-layer atlas library</strong> (cortex + subcortex + cerebellum) managed by unified lookup tables (LUTs). Built-in atlases cover both adult/general cohorts and 0–24 month infant cohorts, and custom surface or volumetric atlases can be mounted directly.</p>
+          <p>To keep morphometry, functional connectivity (FC), and structural connectivity (SC) in strict one-to-one ROI correspondence without introducing unnecessary interpolation, all cortical, subcortical, and cerebellar labels are <strong>first fused in native individual anatomical space</strong>, then mapped according to each modality's target grid:</p>
+          <ul>
+            <li><strong>sMRI:</strong> extracts cortical and subcortical ROI morphometry and exports aligned atlas parcellations in both MNI and ACPC spaces.</li>
+            <li><strong>fMRI:</strong> carries the fused native atlas along the sMRI <strong>SynthMorph</strong> warp chain into template space (nearest-neighbor) to extract ROI time series, local metrics, and FC matrices.</li>
+            <li><strong>dMRI:</strong> applies only the pure rigid <strong>ACPC</strong> transform (nearest-neighbor) into individual ACPC space, avoiding nonlinear round-trip distortion and preserving diffusion fiber orientations.</li>
+          </ul>
+          <p class="xref"><strong>Atlas catalog &amp; citations:</strong> browse all adult and infant built-in atlases with full references in <a href={`${baseUrl}/docs/reference/#atlas-options`}>Atlas &amp; ROI options ↗</a></p>
+        </section>
+
+        <section id="lifespan-routing">
+          <h2>Lifespan age routing &amp; infant branch</h2>
+          <p class="lead-copy">Exact scan age is automatically read from BIDS <code>sessions.tsv</code> (preferred for longitudinal cohorts) or <code>participants.tsv</code> using field priority <code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code> (years), standardized to <code>age_months</code>. When age metadata is absent, OmniPrep falls back to the <code>--age-group</code> default (<code>infant</code>: 12 mo, <code>pediatric</code>: 120 mo, <code>adult</code>: 288 mo).</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Module</th><th><code>infant</code> (&lt; 2 yrs)</th><th><code>pediatric</code> (2–&lt;18 yrs) &amp; <code>adult</code> (&ge; 18 yrs)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Structural MRI (<code>anat</code>)</strong></td><td>Dedicated infant workflow: <strong>d-SynthStrip</strong> skull stripping, NiftyReg affine Talairach alignment, <strong>BIBSNet</strong> tissue and subcortical segmentation, <strong>Infant-FreeSurfer</strong> surface reconstruction (with infant-specific eTIV below 12 mo), and <strong>S3Reg</strong> spherical registration matching UNC infant spherical templates by <code>age_months</code>.</td><td>Shared standard workflow: <strong>HD-BET</strong> skull stripping, <strong>FastSurferCNN</strong> segmentation, <strong>FastCSR</strong> surface reconstruction, and <strong>SUGAR</strong> spherical registration.</td></tr>
+                <tr><td><strong>Atlas parcellation</strong></td><td>Infant cortical surface atlases (<code>DK</code>, <code>MCRIBS_DK/DKT</code>, <code>UNC_Wang06/17/432</code>, <code>MyersLabonte283/23N</code>) apply uniformly across 0–24 mo after S3Reg alignment. Volumetric subcortical (<code>UNCInfantAAL</code>, <code>UNCInfantAAL_MNI</code>) and cerebellar (<code>UNC4DCereb*</code>) atlases support auto age-matched template selection with unified ROI output across the cohort.</td><td>Standard fixed cortical, subcortical, and cerebellar atlases applied directly.</td></tr>
+                <tr><td><strong>Volumetric template routing (BOLD &amp; DWI ACPC)</strong></td><td colspan="2">Driven by exact <code>age_months</code> across all modes: &lt; 5 yrs → <code>MNIInfant</code> (<code>cohort-1</code>–<code>cohort-11</code>); 5 to &lt; 18 yrs → <code>MNIPediatricAsym</code> (<code>cohort-2</code>–<code>cohort-6</code>); &ge; 18 yrs → adult standard space (e.g. <code>MNI152</code>). BOLD uses single-stage SynthMorph registration when the target space matches the age cohort, or two-stage composed warps (<code>T1w → cohort → target</code>) with single resampling otherwise; DWI ACPC alignment reuses the same age-matched template.</td></tr>
+                <tr><td><strong>Functional &amp; diffusion adaptations</strong></td><td>BOLD uses infant-adapted rigid coregistration (BBR disabled for low GM/WM contrast). DWI disables adult-trained <strong>Synb0-DISCO</strong> (<code>auto</code> uses <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>none</code>).</td><td>BOLD uses standard boundary-based coregistration (BBR). DWI <code>auto</code> uses <code>pepolar</code> &gt; <code>fieldmap</code> &gt; <code>synb0</code> &gt; <code>none</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="xref"><strong>Parameter details:</strong> see exact breakpoints and atlas options in <a href={`${baseUrl}/docs/reference/#p-age_group`}><code>--age-group</code> ↗</a></p>
+        </section>
+
+        <section id="multimodal-qc">
+          <h2>Integrated multimodal QC &amp; hierarchical reports</h2>
+          <p class="lead-copy">Quality control is embedded directly across all three modalities and summarized into three reporting tiers:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tier / Track</th><th>What is assessed</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Anatomical QC</strong></td><td>Brain-extraction mask integrity, tissue segmentation, white/pial surface reconstruction, and SynthMorph standard-template &amp; ACPC alignment.</td></tr>
+                <tr><td><strong>Functional QC</strong></td><td>FD/DVARS motion statistics and outlier frames, BOLD-to-T1w and template coregistration, denoising residual variance, and carpet plots.</td></tr>
+                <tr><td><strong>Diffusion QC</strong></td><td>Artifact and distortion correction quality, DWI-to-T1w and ACPC alignment, head-motion summaries, and slice-wise outlier profiles.</td></tr>
+                <tr><td><strong>Hierarchical reports</strong></td><td><strong>RUN</strong> (workflow status, performance, timelines), <strong>SUBJECT</strong> (multimodal diagnostic SVGs and metrics), and <strong>COHORT</strong> (group QC distributions and threshold-based exclusion flags) — each exported as interactive HTML plus structured JSON/TSV tables.</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
         <section id="deep-learning-models">
           <h2>Deep-learning models</h2>
-          <p class="lead-copy">OmniPrep uses four deep-learning modules that replace the most time-consuming traditional stages while preserving FreeSurfer / fMRIPrep reliability everywhere else. Each model is introduced below.</p>
+          <p class="lead-copy">OmniPrep integrates deep-learning modules to accelerate the slowest classical neuroimaging stages and provide dedicated infant robustness across the lifespan.</p>
 
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Model</th><th>Replaces</th><th>Used in</th><th>Speed</th></tr></thead>
+              <thead><tr><th>Model</th><th>Task / replaces</th><th>Branch &amp; modality</th></tr></thead>
               <tbody>
-                <tr><td><strong>FastSurferCNN</strong></td><td>Volumetric segmentation</td><td>sMRI (T1w)</td><td>~1 min</td></tr>
-                <tr><td><strong>FastCSR</strong></td><td>Cortical surface reconstruction</td><td>sMRI (T1w)</td><td>—</td></tr>
-                <tr><td><strong>SUGAR</strong></td><td>Cortical surface registration</td><td>sMRI + BOLD surface</td><td>seconds</td></tr>
-                <tr><td><strong>SynthMorph</strong></td><td>Volumetric spatial normalization</td><td>BOLD + infant/pediatric</td><td>&lt; 1 min</td></tr>
+                <tr><td><strong>HD-BET</strong></td><td>Skull stripping (hole-free brain mask)</td><td>Pediatric &amp; adult · sMRI</td></tr>
+                <tr><td><strong>FastSurferCNN</strong></td><td>Whole-brain cortical &amp; subcortical segmentation</td><td>Pediatric &amp; adult · sMRI</td></tr>
+                <tr><td><strong>FastCSR</strong></td><td>Implicit level-set cortical surface reconstruction</td><td>Pediatric &amp; adult · sMRI</td></tr>
+                <tr><td><strong>SUGAR</strong></td><td>Rigid + non-rigid spherical surface registration</td><td>Pediatric &amp; adult · sMRI / fMRI</td></tr>
+                <tr><td><strong>SynthMorph</strong></td><td>Contrast-agnostic volumetric spatial normalization</td><td>Lifespan · sMRI / fMRI / atlases</td></tr>
+                <tr><td><strong>Synb0-DISCO</strong></td><td>Synthetic undistorted <code>b=0</code> distortion correction</td><td>Pediatric &amp; adult · dMRI (when no fmap)</td></tr>
+                <tr><td><strong>d-SynthStrip</strong></td><td>Infant-adapted skull stripping</td><td>Infant (&lt; 2 yrs) · sMRI</td></tr>
+                <tr><td><strong>BIBSNet</strong></td><td>nnU-Net infant tissue &amp; subcortical segmentation</td><td>Infant (&lt; 2 yrs) · sMRI</td></tr>
+                <tr><td><strong>S3Reg</strong></td><td>Age-matched infant spherical surface registration</td><td>Infant (&lt; 2 yrs) · sMRI</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">FastSurferCNN — volumetric segmentation</span>
-              <span class="badge badge-type">sMRI</span>
+              <span class="param-name">Core adult / pediatric structural acceleration</span>
+              <span class="badge badge-type">HD-BET · FastSurferCNN · FastCSR · SUGAR</span>
             </div>
             <div class="param-desc">
-              <p>A deep-learning architecture that aggregates multi-slice information to segment the whole brain into <strong>95 cortical and subcortical structures</strong>, using competitive dense blocks and skip-path connections. It replaces FreeSurfer's slowest volumetric step and completes a precise whole-brain segmentation in roughly <strong>one minute</strong>.</p>
+              <p><strong>HD-BET</strong> generates continuous brain masks free of internal holes caused by label-only masking. <strong>FastSurferCNN</strong> segments 95 cortical and subcortical structures in roughly one minute. <strong>FastCSR</strong> reconstructs white-matter and pial surfaces via topology-preserving implicit level sets, and <strong>SUGAR</strong> performs rigid and non-rigid spherical registration to <code>fsaverage</code> in seconds.</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">FastCSR — cortical surface reconstruction</span>
-              <span class="badge badge-type">sMRI</span>
+              <span class="param-name">SynthMorph — lifespan volumetric normalization</span>
+              <span class="badge badge-type">sMRI · fMRI · Atlases</span>
             </div>
             <div class="param-desc">
-              <p>Reconstructs the <strong>white-matter and pial surfaces</strong> from the FastSurferCNN segmentation. It represents the cortical surface implicitly via a <strong>level-set representation</strong> and applies a <strong>topology-preserving</strong> surface extraction to yield triangulated meshes, dramatically accelerating surface reconstruction.</p>
+              <p>Anatomy-aware, acquisition-agnostic joint registration network trained across diverse contrasts and including <strong>infant scans</strong>. It powers single- and two-stage normalization into <code>MNI152</code>, <code>MNIPediatricAsym</code>, and <code>MNIInfant</code> as well as direct registration of volumetric subcortical and cerebellar atlases into native anatomical space.</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">SUGAR — cortical surface registration</span>
-              <span class="badge badge-type">sMRI + BOLD</span>
+              <span class="param-name">Dedicated infant modules</span>
+              <span class="badge badge-type">d-SynthStrip · BIBSNet · S3Reg</span>
             </div>
             <div class="param-desc">
-              <p>Spherical ultrafast graph-attention framework for cortical surface registration. It performs both <strong>rigid and non-rigid spherical registration</strong> to align individual surfaces to the <code>fsaverage</code> template in <strong>seconds</strong>, computing the Jacobian for morphometry along the way.</p>
+              <p>Engineered for rapid early-life morphological change, incomplete myelination, and inverted GM/WM contrast: <strong>d-SynthStrip</strong> replaces HD-BET for skull stripping, <strong>BIBSNet</strong> replaces FastSurferCNN for infant tissue/subcortical segmentation, and <strong>S3Reg</strong> replaces SUGAR to register each infant's cortical sphere to its age-matched UNC spherical template.</p>
             </div>
           </div>
 
           <div class="param">
             <div class="param-head">
-              <span class="param-name">SynthMorph — volumetric spatial normalization</span>
-              <span class="badge badge-type">BOLD + infant</span>
+              <span class="param-name">Synb0-DISCO — fieldmap-free diffusion SDC</span>
+              <span class="badge badge-type">dMRI (non-infant)</span>
             </div>
             <div class="param-desc">
-              <p>Anatomy-aware, acquisition-agnostic joint registration network. It performs <strong>rigid + non-rigid volumetric registration in under a minute</strong>, projecting BOLD data to <code>MNI152NLin6Asym</code>. Critically, its training set includes <strong>infant scans (Boston Children's Hospital)</strong>, so it normalizes developing brains robustly — the key to OmniPrep's lifespan coverage.</p>
+              <p>Synthesizes an undistorted <code>b=0</code> reference from T1w and distorted DWI for legacy pediatric or adult datasets lacking measured reverse-PE scans or GRE fieldmaps. Automatically disabled for <code>--age-group infant</code> because its pretrained weights target mature brains.</p>
             </div>
           </div>
         </section>

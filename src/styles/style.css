@@ -776,6 +776,52 @@ a.doc-card .card-icon { pointer-events: none; }
 .xref a:hover { text-decoration: underline; }
 :root[data-theme="dark"] .xref { background: rgba(20, 180, 190, .10); border-left-color: var(--teal); }
 
+/* Inline literature citations & references list */
+sup.cite {
+  font-size: .72em;
+  line-height: 0;
+  margin-left: 3px;
+  font-weight: 600;
+  vertical-align: super;
+}
+sup.cite a {
+  color: var(--teal);
+  text-decoration: none;
+  padding: 0 1px;
+}
+sup.cite a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.ref-list {
+  margin: 14px 0 0;
+  padding-left: 1.8em;
+  font-size: .92rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+.ref-list li {
+  margin-bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  scroll-margin-top: 96px;
+  transition: background .2s ease;
+}
+.ref-list li:target {
+  background: var(--blue-soft);
+}
+.ref-list a {
+  color: var(--teal);
+  word-break: break-all;
+}
+.ref-list a:hover {
+  text-decoration: underline;
+}
+:root[data-theme="dark"] sup.cite a { color: var(--teal); }
+:root[data-theme="dark"] sup.cite a:hover { color: var(--cyan); }
+:root[data-theme="dark"] .ref-list { color: var(--text); }
+:root[data-theme="dark"] .ref-list li:target { background: var(--blue-soft); }
+
 .callout {
   display: flex;
   gap: 12px;
@@ -836,6 +882,7 @@ a.doc-card .card-icon { pointer-events: none; }
 .badge-type    { background: var(--teal-soft); color: #0b7a84; }
 .badge-required{ background: var(--cyan-soft); color: #147a8a; }
 .badge-flag    { background: var(--green-soft); color: var(--green); }
+.badge-warn    { background: #fef3c7; color: #9a5b08; }
 .badge-code    { font-family: var(--font-mono); font-weight: 500; }
 
 .param-desc { color: var(--text); font-size: .95rem; margin: 0; }
@@ -1225,6 +1272,7 @@ td code, th code {
 :root[data-theme="dark"] .badge-type    { background: var(--teal-soft); color: var(--teal); }
 :root[data-theme="dark"] .badge-required{ background: var(--cyan-soft); color: var(--cyan); }
 :root[data-theme="dark"] .badge-flag    { background: #143528; color: #6fd39a; }
+:root[data-theme="dark"] .badge-warn    { background: #3a2c12; color: #f2c979; }
 :root[data-theme="dark"] .param-desc code,
 :root[data-theme="dark"] .prose code,
 :root[data-theme="dark"] td code, :root[data-theme="dark"] th code {
