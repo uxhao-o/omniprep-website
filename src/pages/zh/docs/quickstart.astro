@@ -2,13 +2,13 @@
 import Layout from '../../../layouts/Layout.astro';
 const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 ---
-<Layout lang="zh" title="快速上手 — OmniPrep" description="OmniPrep — 统一多模态 MRI 预处理与分析流程。" active="docs">
+<Layout lang="zh" title="使用指南与场景模板 — OmniPrep" description="OmniPrep — 统一多模态 MRI 预处理与分析流程。" active="docs">
 
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>快速上手</div>
-        <h1>快速上手</h1>
-        <p class="lead">几分钟内运行 OmniPrep——运行前准备、三种运行命令，以及常见研究设计的一键配置模板。</p>
+        <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>使用指南与场景模板</div>
+        <h1>使用指南与场景模板</h1>
+        <p class="lead">了解输入数据的 BIDS 元数据要求与命令行书写规范，并按研究队列直接复用多模态配置模板。</p>
       </div>
     </section>
 
@@ -16,70 +16,111 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <aside class="toc">
         <div class="toc-title">本页目录</div>
         <ul>
-          <li><a class="level-1" href="#quickstart">快速上手</a></li>
-          <li><a href="#prereq">运行前准备</a></li>
-          <li><a href="#run-cmd">运行命令</a></li>
-          <li><a href="#positional">位置参数</a></li>
-          <li><a class="level-1" href="#recipes">场景配置模板</a></li>
+          <li><a class="level-1" href="#bids-prep">BIDS 输入与元数据</a></li>
+          <li><a href="#bids-fmri-meta">fMRI（BOLD）元数据</a></li>
+          <li><a href="#bids-dwi-meta">dMRI（DWI）元数据</a></li>
+          <li><a class="level-1" href="#cli-rules">命令语法与配置规范</a></li>
+          <li><a href="#positional">固定位置参数</a></li>
+          <li><a href="#syntax">书写规则与显式声明</a></li>
+          <li><a class="level-1" href="#recipes">科研场景配置模板</a></li>
         </ul>
       </aside>
 
       <article class="doc-content">
 
-        <section id="quickstart">
-          <h2>快速上手</h2>
-          <p class="lead-copy">OmniPrep 严格遵循 <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">Brain Imaging Data Structure（BIDS）</a> App 参数规范，所有衍生结果统一写入 <code>&lt;output_dir&gt;/derivatives/omniprep/</code> 目录。</p>
+        <p class="xref"><strong>第一次使用 OmniPrep？</strong>镜像安装、FreeSurfer 许可证获取与最小启动命令请先查看<a href={`${baseUrl}/zh/getting-started/`}>快速开始 ↗</a> · 查询具体参数默认值与用法，请参见<a href={`${baseUrl}/zh/docs/reference/`}>完整参数参考 ↗</a></p>
 
-          <div class="callout warn">
-            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <p><strong>需要查找某个具体参数？</strong>本页仅介绍最基础的内容。完整的命令行参数清单——流程与执行参数、图谱参数、BOLD 与 DWI 参数（含默认值与示例）——请参见 <a href={`${baseUrl}/zh/docs/reference/`}><strong>完整参数参考 ↗</strong></a></p>
-          </div>
-
-          <h3 id="prereq">运行前准备</h3>
-          <p>开始运行 OmniPrep 之前，只需准备以下三项内容：</p>
+        <section id="bids-prep">
+          <h2>BIDS 输入与元数据</h2>
+          <p class="lead-copy">OmniPrep 要求输入数据符合 <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">BIDS</a> 规范（根目录包含 <code>dataset_description.json</code> 与 <code>sub-*</code> 目录），所有衍生结果统一写入 <code>&lt;output_dir&gt;/derivatives/omniprep/</code>。</p>
           <ul>
-            <li><strong>BIDS 格式数据目录：</strong>原始影像需按 BIDS 规范组织；若涉及儿童或婴幼儿队列，建议在 <code>sessions.tsv</code> 或 <code>participants.tsv</code> 中提供年龄列（支持 <code>age_days</code>、<code>age_weeks</code>、<code>age_months</code> 或 <code>age</code>）。</li>
-            <li><strong>FreeSurfer 许可证文件：</strong>可前往 <a href="https://surfer.nmr.mgh.harvard.edu/registration.html" target="_blank" rel="noopener">FreeSurfer 官网 ↗</a> 免费注册获取 <code>license.txt</code>。</li>
-            <li><strong>容器运行环境：</strong>单机/工作站推荐使用 Docker（配备 NVIDIA GPU 时需安装 NVIDIA Container Toolkit）；高性能计算集群（HPC）推荐使用 Singularity + SLURM。</li>
+            <li><strong>发育队列年龄元数据：</strong>OmniPrep 自动从 <code>sessions.tsv</code>（纵向队列优先）或 <code>participants.tsv</code> 读取扫描时的准确年龄，字段优先级为 <code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code>（岁），统一换算为 <code>age_months</code>。0–24 月龄婴幼儿队列强烈建议提供准确年龄；若缺失，则按 <code>--age-group</code> 默认值回退（<code>infant</code>：12 月龄，<code>pediatric</code>：120 月龄，<code>adult</code>：288 月龄）。</li>
+            <li><strong>容器内路径与宿主机路径：</strong>Docker 与单节点 Singularity 模式下，命令行传入的路径（如 <code>/data</code>、<code>/out</code>、<code>/license.txt</code>）须填写<strong>容器内挂载路径</strong>；HPC SLURM 封装脚本（<code>omniprep_singularity.sh</code>）则直接填写<strong>宿主机绝对路径</strong>，脚本会自动处理容器绑定。</li>
+            <li><strong>大队列磁盘管理：</strong>建议加上 <code>--clean-workdir</code>，在下游步骤读取完中间文件后自动清理；使用 <code>--resume</code> 续跑时请保持该参数设置不变。</li>
           </ul>
 
-          <h3 id="run-cmd">运行命令</h3>
-          <p><strong>方式 A — Docker</strong>（单机工作站 / 服务器推荐）：</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
-            <pre><code>docker run -it --rm --gpus all \
-  -v /path/to/bids:/data:ro \
-  -v /path/to/output:/out \
-  -v /path/to/license.txt:/license.txt:ro \
-  uxhao/omniprep:latest /data /out participant \
-  --fs-license-file /license.txt \
-  --tasks anat bold dwi</code></pre>
-          </div>
-          <p><strong>方式 B — Singularity</strong>（单节点运行）：</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
-            <pre><code>singularity run --nv \
-  --bind /path/to/bids:/data \
-  --bind /path/to/output:/out \
-  --bind /path/to/license.txt:/license.txt \
-  /path/to/omniprep.simg /data /out participant \
-  --fs-license-file /license.txt \
-  --tasks anat bold dwi</code></pre>
-          </div>
-          <p><strong>方式 C — Singularity + SLURM</strong>（HPC 集群推荐，封装脚本自动分发任务）：</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
-            <pre><code>sbatch omniprep_singularity.sh \
-  /path/to/omniprep.simg \
-  /path/to/bids \
-  /path/to/output \
-  participant \
-  --fs-license-file /path/to/license.txt \
-  --tasks anat bold dwi \
-  --clean-workdir</code></pre>
+          <h3 id="bids-fmri-meta">功能像（fMRI / BOLD）关键元数据</h3>
+          <p>运行 <code>bold</code> 模态前，建议确认以下 JSON 字段齐全，避免层时间校正或畸变校正被静默跳过：</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>文件位置</th><th>字段名</th><th>提供条件</th><th>OmniPrep 中的用途与环节</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>RepetitionTime</code></td>
+                  <td><span class="badge badge-required">始终必需</span></td>
+                  <td>层时间校正（STC）、时域带通滤波（<code>--bold-bandpass</code>）、去噪、ALFF/fALFF 频域指标及 CIFTI 91k 输出均依赖 TR。</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>SliceTiming</code></td>
+                  <td><span class="badge badge-default">可选</span><br><small>仅做层时间校正时需要</small></td>
+                  <td>存在时自动执行<strong>层时间校正（STC）</strong>；缺失时自动跳过 STC。</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>PhaseEncodingDirection</code>、<code>TotalReadoutTime</code>（或 <code>EffectiveEchoSpacing</code>）</td>
+                  <td><span class="badge badge-default">按需提供</span><br><small>启用畸变校正时</small></td>
+                  <td>用于<strong>磁敏感畸变校正（SDC）</strong>及同步头动-畸变重采样；无场图 SyN 校正同样依赖 <code>PhaseEncodingDirection</code>。</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code> / <code>fmap/*.json</code></td>
+                  <td><code>B0FieldSource</code> + <code>B0FieldIdentifier</code>（优先）或 <code>IntendedFor</code></td>
+                  <td><span class="badge badge-default">按需提供</span><br><small>使用实测场图时</small></td>
+                  <td>将 <code>fmap/</code> 中的场图或反相 EPI 自动关联到对应的 BOLD 序列。</td>
+                </tr>
+                <tr>
+                  <td><code>fmap/*.json</code></td>
+                  <td><code>PhaseEncodingDirection</code> + <code>TotalReadoutTime</code>（<code>epi</code>）；<code>EchoTime1</code> / <code>EchoTime2</code>（<code>phasediff</code>）；<code>EchoTime</code>（<code>phase1</code> / <code>phase2</code>）；<code>Units</code>（<code>fieldmap</code>）</td>
+                  <td><span class="badge badge-default">按需提供</span><br><small>依场图类型提供</small></td>
+                  <td>供 SDCFlows 估算 B0 场图并校正 EPI 几何畸变。</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <h3 id="positional">固定位置参数说明</h3>
+          <h3 id="bids-dwi-meta">弥散像（dMRI / DWI）关键元数据</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>文件位置</th><th>字段 / 配套文件</th><th>提供条件</th><th>OmniPrep 中的用途与环节</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>dwi/</code> 同目录</td>
+                  <td>同名 <code>.bval</code>、<code>.bvec</code> 与同级 <code>.json</code> 文件</td>
+                  <td><span class="badge badge-required">始终必需</span></td>
+                  <td>通过 <code>mrconvert</code> 合并为 <code>.mif</code> 供全流程使用；<code>.bval</code> 自动判定单壳/多壳以切换 SS3T-CSD / MSMT-CSD，<code>.bval</code>/<code>.bvec</code> 用于 DTI 拟合与纤维追踪。</td>
+                </tr>
+                <tr>
+                  <td><code>dwi/*_dwi.json</code></td>
+                  <td><code>PhaseEncodingDirection</code>、<code>TotalReadoutTime</code></td>
+                  <td><span class="badge badge-warn">建议提供</span><br><small>畸变校正必需</small></td>
+                  <td>用于 FSL <code>eddy</code> 涡流与头动校正，以及 <code>pepolar</code>（TOPUP）/ <code>fieldmap</code> / <code>synb0</code> 畸变校正；缺失会触发 <code>eddy</code> 元数据告警并导致畸变校正失效。</td>
+                </tr>
+                <tr>
+                  <td><code>dwi/*_dwi.json</code> / <code>fmap/*.json</code></td>
+                  <td><code>B0FieldSource</code> + <code>B0FieldIdentifier</code>（优先）或 <code>IntendedFor</code></td>
+                  <td><span class="badge badge-default">按需提供</span><br><small>使用实测场图时</small></td>
+                  <td>将 <code>fmap/</code> 中的反相 <code>epi</code> 或 GRE 场图绑定到对应 DWI 序列（若存在反相编码的双 DWI 也可直接配对）。</td>
+                </tr>
+                <tr>
+                  <td><code>fmap/*.json</code></td>
+                  <td><code>PhaseEncodingDirection</code>（需与 DWI 相反）+ <code>TotalReadoutTime</code>（<code>epi</code>）；<code>EchoTime1</code> / <code>EchoTime2</code>（<code>phasediff</code>）；<code>EchoTime</code>（<code>phase1</code> / <code>phase2</code>）；<code>Units</code>（<code>fieldmap</code>，仅支持 <code>Hz</code> / <code>rad/s</code> / <code>T</code>）</td>
+                  <td><span class="badge badge-default">按需提供</span><br><small>依场图类型提供</small></td>
+                  <td>供 DWI 磁敏感畸变校正模块校验并计算畸变场。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout note">
+            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p><strong>DWI 同级 JSON 约束：</strong>每个 DWI 序列对应的 <code>*_dwi.json</code> 文件须实际存在于被试的 <code>dwi/</code> 目录下（用于合并写入 <code>.mif</code>），不能仅靠 BIDS 根目录的顶层 JSON 继承。</p>
+          </div>
+        </section>
+
+        <section id="cli-rules">
+          <h2>命令语法与配置规范</h2>
+
+          <h3 id="positional">固定位置参数</h3>
           <p>按以下顺序直接填写，前面不加任何参数名称：</p>
           <div class="table-wrap">
             <table>
@@ -91,23 +132,22 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               </tbody>
             </table>
           </div>
-          <p><strong>HPC 说明：</strong>SLURM 包装脚本（<code>omniprep_singularity.sh</code>）需在最前面额外多传一个参数——宿主机上的 Singularity 镜像路径（<code>.simg</code> / <code>.sif</code>），即 <code>image_path bids_dir output_dir participant</code>。</p>
+          <p><strong>HPC 说明：</strong><code>omniprep_singularity.sh</code> 需在最前面额外多传一个宿主机 Singularity 镜像路径（<code>.simg</code> / <code>.sif</code>），即 <code>image_path bids_dir output_dir participant</code>。</p>
 
-          <h3>参数书写规则与自动依赖机制</h3>
+          <h3 id="syntax">书写规则与显式声明</h3>
           <ul>
-            <li><strong>多值参数使用空格分隔：</strong>例如 <code>--tasks anat bold dwi</code>、<code>--cortex-atlas DK Schaefer200P7N</code>。</li>
-            <li><strong>布尔参数：提供即启用。</strong>如 <code>--clean-workdir</code>、<code>--bold-denoise</code>、<code>--no-qc</code> 这类布尔参数，默认不启用；在命令行中提供该参数即表示启用，不提供则不启用。</li>
-            <li><strong>下游参数自动激活上游依赖：</strong>无需手动堆砌所有前置步骤。指定 <code>--bold-roi-pearson-fc</code> 时会自动开启 <code>--bold-roi-timeseries</code>、<code>--bold-denoise</code> 与 <code>--bold-confounds</code>；指定 <code>--dwi-fa-connectome</code> 时会自动开启 <code>--dwi-cal-dti</code>、<code>--dwi-create-connectome</code>、<code>--dwi-fiber-track</code> 与 <code>--dwi-cal-csd</code>。</li>
+            <li><strong>多值参数使用空格分隔：</strong>无需添加引号，例如 <code>--tasks anat bold dwi</code>、<code>--cortex-atlas DK Schaefer200P7N</code>、<code>--participant-label sub-001 sub-002</code>。</li>
+            <li><strong>布尔参数：提供即启用。</strong>如 <code>--clean-workdir</code>、<code>--bold-denoise</code>、<code>--no-qc</code> 默认关闭，在命令行中提供该参数即启用。</li>
+            <li><strong>推荐显式声明各处理阶段：</strong>建议按实际需求完整写出要执行的阶段开关（例如 <code>--bold-confounds --bold-denoise --bold-roi-timeseries --bold-roi-pearson-fc</code>，或 <code>--dwi-cal-dti --dwi-cal-csd --dwi-fiber-track --dwi-create-connectome --dwi-fa-connectome</code>），让命令行本身清晰记录所有产出与配置，便于科研复现。<em>（防漏保护：若不慎遗漏必要的前置开关，程序会自动以默认设置补齐上游依赖，避免流程中断。）</em></li>
           </ul>
         </section>
 
         <section id="recipes">
-          <h2>常见场景一键配置模板</h2>
-          <p class="lead-copy">如果不确定如何组合参数，可直接复制与你研究最接近的模板，替换本地数据路径后即可启动。</p>
+          <h2>科研场景配置模板</h2>
 
-          <h3>场景 1 — 成人多模态全套预处理（皮层+皮层下+小脑 + 功能连接 + 结构连接组）</h3>
+          <h3>模板 1 — 成人多模态全套流程（三层图谱 + 功能与结构连接组）</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">复制</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -119,15 +159,18 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --subcortex-atlas TianS2 \
   --cerebellum-atlas SUIT \
   --bold-task-type rest \
-  --bold-scrubbing --bold-roi-pearson-fc --bold-roi-fc-fisherz \
+  --bold-confounds --bold-scrubbing --bold-denoise \
   --bold-metrics reho alff falff --bold-roi-metrics \
-  --dwi-fa-connectome --fiber-track-sift2 --fiber-track-select 5000000 \
+  --bold-roi-timeseries --bold-roi-pearson-fc --bold-roi-fc-fisherz \
+  --dwi-cal-dti --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-algorithm ifod2 --fiber-track-select 5000000 --fiber-track-sift2 \
+  --dwi-create-connectome --dwi-fa-connectome \
   --clean-workdir</code></pre>
           </div>
 
-          <h3>场景 2 — 仅补跑 BOLD（复用已有结构像 Recon 目录，避免重跑 anat）</h3>
+          <h3>模板 2 — 仅补跑 BOLD（复用已有 <code>Recon/</code>，避免重跑 anat）</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">复制</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -137,13 +180,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --tasks bold \
   --subjects-dir /out/derivatives/omniprep/Recon \
   --participant-label sub-001 sub-002 \
-  --bold-denoise-strategy acompcor6_motion24_wm_csf \
-  --bold-roi-pearson-fc</code></pre>
+  --bold-confounds --bold-denoise --bold-denoise-strategy acompcor6_motion24_wm_csf \
+  --bold-roi-timeseries --bold-roi-pearson-fc</code></pre>
           </div>
 
-          <h3>场景 3 — 婴幼儿 / 儿童发育队列预处理（自动月龄模板路由）</h3>
+          <h3>模板 3 — 婴幼儿多月龄队列（0–24 月龄，自动月龄路由与适龄图谱）</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">复制</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -152,23 +195,44 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --fs-license-file /license.txt \
   --age-group infant \
   --tasks anat bold dwi \
-  --cortex-atlas DK \
-  --subcortex-atlas freesurfer \
-  --bold-output-space MNIInfant:cohort-4:res-2 \
+  --cortex-atlas DK MCRIBS_DK UNC_Wang17 \
+  --subcortex-atlas UNCInfantAAL \
+  --cerebellum-atlas UNC4DCerebAnat22 \
+  --bold-output-space MNIInfant:res-2 \
   --dwi-sdc-method auto \
+  --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-select 3000000 \
+  --fiber-track-minlength 3 --fiber-track-maxlength 120 \
   --clean-workdir</code></pre>
           </div>
 
-          <h3>场景 4 — 大队列中途中断后的断点续跑（保留原参数不变，仅追加 --resume）</h3>
+          <h3>模板 4 — 大规模 HPC 多模态队列（SLURM + Singularity）</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">复制</button></div>
-            <pre><code>sbatch omniprep_singularity.sh \
-  /path/to/omniprep.simg /path/to/bids /path/to/output participant \
+            <div class="cb-head"><span class="cb-label">bash — SLURM HPC</span><button class="copy-btn">复制</button></div>
+            <pre><code>sbatch -J omniprep_main -p &lt;cpu_partition&gt; \
+  /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh \
+  /path/to/omniprep.simg \
+  /path/to/bids \
+  /path/to/output \
+  participant \
   --fs-license-file /path/to/license.txt \
-  --tasks anat bold dwi \
-  --clean-workdir \
-  --resume</code></pre>
+  --cpu-queue &lt;cpu_partition&gt; --gpu-queue &lt;gpu_partition&gt; \
+  --tasks anat bold dwi --age-group adult \
+  --cortex-atlas DK Glasser Schaefer200P7N Brainnetome \
+  --subcortex-atlas Brainnetome \
+  --cerebellum-atlas SUIT \
+  --clean-workdir --ignore-error --device auto --nthreads 8 --queue-size 50 \
+  --bold-task-type rest --bold-skip-frame 5 --bold-sdc auto \
+  --bold-output-space MNI152NLin2009cAsym:res-2 \
+  --bold-scrubbing --bold-fd-threshold 0.5 \
+  --bold-confounds --bold-denoise --bold-denoise-strategy motion24_wm_csf --bold-smooth-fwhm 0 4 6 \
+  --bold-metrics reho alff falff int --bold-roi-metrics --bold-roi-timeseries --bold-roi-pearson-fc \
+  --dwi-volume-res 02 --dwi-sdc-method auto \
+  --dwi-cal-dti --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-algorithm ifod2 --fiber-track-select 5000000 --fiber-track-sift2 \
+  --dwi-create-connectome --dwi-fa-connectome</code></pre>
           </div>
+          <p class="xref"><strong>续跑与调优：</strong>中途中断后保持参数不变并追加 <code>--resume</code> 即可从缓存续跑；省略 <code>--cpu-queue</code> / <code>--gpu-queue</code> 时自动探测 SLURM 分区，硬件参数覆盖详见<a href={`${baseUrl}/zh/docs/reference/#hpc-env`}>HPC 集群选项与环境变量 ↗</a>。</p>
         </section>
 
         <nav class="doc-pagination">
@@ -180,6 +244,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <span class="pager-arrow">→</span>
           </a>
         </nav>
+
       </article>
     </div>
 

@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>参数参考</div>
         <h1>参数参考</h1>
-        <p class="lead">OmniPrep 完整命令行接口，按类别组织。每个选项均标注类型、默认值与行为说明。</p>
+        <p class="lead">查阅所有命令行选项、SLURM 集群变量、运行示例以及内置脑图谱的完整文献出处。</p>
       </div>
     </section>
 
@@ -29,7 +29,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
           <li><a href="#dwi-correction-alignment">扩散校正与对齐</a></li>
           <li><a href="#dwi-fiber">纤维重建与束追踪</a></li>
           <li><a href="#dwi-metrics-connectome">扩散指标与结构连接组</a></li>
-          <li><a class="level-1" href="#hpc-env">HPC 环境变量</a></li>
+          <li><a class="level-1" href="#hpc-env">HPC 集群选项与环境变量</a></li>
           <li><a class="level-1" href="#examples">示例</a></li>
           <li><a class="level-1" href="#references">图谱参考文献</a></li>
         </ul>
@@ -37,7 +37,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
       <article class="doc-content">
 
-        <p class="xref"><strong>参数与流程/输出的对应关系：</strong>了解每个参数对应的处理步骤，参见<a href={`${baseUrl}/zh/docs/pipeline/`}>处理流程 ↗</a> · 了解每个参数产生的输出，参见<a href={`${baseUrl}/zh/docs/outputs/`}>输出与衍生数据 ↗</a> · 想快速上手，参见<a href={`${baseUrl}/zh/docs/quickstart/`}>快速上手 ↗</a></p>
+        <p class="xref"><strong>参数与流程/输出的对应关系：</strong>了解每个参数对应的处理步骤，参见<a href={`${baseUrl}/zh/docs/pipeline/`}>处理流程 ↗</a> · 了解每个参数产生的输出，参见<a href={`${baseUrl}/zh/docs/outputs/`}>输出与衍生数据 ↗</a> · 想快速上手，参见<a href={`${baseUrl}/zh/docs/quickstart/`}>使用指南与场景模板 ↗</a></p>
 
         <section id="general-options">
           <h2>流程与执行选项</h2>
@@ -113,7 +113,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-type">字符串</span>
             </div>
             <div class="param-desc">
-              <p>以空格分隔的会话标识符列表，或单个标识符。若未指定，将处理 BIDS 目录中的所有现有会话。</p>
+              <p>指定要处理的会话标识（支持单个或多个，空格分隔）。若未指定，将处理 BIDS 目录下的全部会话。</p>
             </div>
           </div>
 
@@ -124,7 +124,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
             <div class="param-desc">
               <p>已有的 T1w 衍生数据目录路径。</p>
-              <p>当 <code>--tasks</code> 中<em>不</em>包含 <code>anat</code> 但请求 BOLD 或 DWI 预处理时，此选项为必需，因为 BOLD 与 DWI 工作流依赖 T1w 图像、掩膜、表面、分割与分区等结构衍生数据。若未指定路径，默认使用 <code>output_dir/derivatives/omniprep/Recon</code>。</p>
+              <p>当 <code>--tasks</code> <em>未</em>包含 <code>anat</code>、仅运行 BOLD 或 DWI 预处理时，必须提供此选项，因为 BOLD 与 DWI 工作流依赖 T1w 图像、掩膜、表面、分割与分区等结构衍生数据。若未指定路径，默认使用 <code>output_dir/derivatives/omniprep/Recon</code>。</p>
             </div>
           </div>
 
@@ -155,12 +155,12 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <p><strong>免费获取许可证</strong>（另见<a href={`${baseUrl}/zh/getting-started/#license`}>快速开始 ↗</a>）：</p>
               <ol>
                 <li><strong>注册</strong>——在 <a href="https://surfer.nmr.mgh.harvard.edu/registration.html" target="_blank" rel="noopener">surfer.nmr.mgh.harvard.edu/registration.html</a> 填写表单。</li>
-                <li><strong>下载 <code>license.txt</code></strong>——你会通过邮件收到该文件，保存到已知路径。</li>
+                <li><strong>下载 <code>license.txt</code></strong>——许可证文件将发送至你的注册邮箱，请将其保存到本地目录。</li>
                 <li><strong>挂载并传入</strong>——将文件挂载至容器内并通过 <code>--fs-license-file</code> 传入路径（见上方挂载说明）。</li>
               </ol>
               <div class="callout warn">
                 <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/></svg>
-                <p><strong>请勿分发许可证：</strong>每位用户需自行获取许可证，OmniPrep 从不内置许可证。</p>
+                <p><strong>请勿分发许可证：</strong>每位用户需自行申请许可证，OmniPrep 镜像不内置许可证文件。</p>
               </div>
             </div>
           </div>
@@ -181,7 +181,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>提供该参数后，流水线会在下游进程成功消费完中间文件（并校验本步产物非空）后立即删除对应中间文件，大幅压低大队列运行的磁盘峰值占用。</p>
+              <p>启用该参数后，流程会在下游步骤读取完中间文件（并确认当前输出文件非空）后立即自动删除对应中间文件，大幅降低大队列运行的磁盘峰值占用。</p>
               <p><strong>与 <code>--resume</code> 联用的最佳实践：</strong></p>
               <ul>
                 <li><strong>生产环境大队列：</strong>强烈建议提供。若中途因 OOM、断电、节点重启中断，或向同目录追加新被试，保持参数不变直接加 <code>--resume</code> 即可安全续跑。</li>
@@ -253,7 +253,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>遇到选定的非关键错误时继续运行工作流。适用于大规模数据集，但请谨慎使用——部分被试的衍生数据可能会缺失。</p>
+              <p>遇到非关键性错误时跳过异常任务并继续运行工作流。适用于大规模数据集，但请谨慎使用——部分被试的衍生数据可能会缺失。</p>
             </div>
           </div>
 
@@ -504,7 +504,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：0</span>
             </div>
             <div class="param-desc">
-              <p>去噪前剔除的 BOLD 初始时间点数。常用于去除受磁共振信号未达稳态影响的前几个非稳态 volume。</p>
+              <p>去噪前剔除的 BOLD 初始时间点数。常用于去除磁共振信号尚未达到稳态的前几帧（非稳态帧）。</p>
             </div>
           </div>
 
@@ -514,7 +514,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>计算 BOLD 混淆回归量，包括头动参数、组织信号、离群点回归量以及用于 BOLD 去噪的其他 nuisance 变量。</p>
+              <p>计算 BOLD 混淆回归量，包括头动参数、组织信号、离群点回归量以及用于 BOLD 去噪的其他噪声回归量。</p>
               <p>OmniPrep 生成用于头动帧检测的 <code>motion_outlier_XXX</code> 参数。默认采用 Power 方法检测头动帧，帧位移（FD）阈值为 0.2。</p>
               <p>当启用 <a href="#p-bold_denoise"><code>--bold-denoise</code></a>、<a href="#p-bold_roi_timeseries"><code>--bold-roi-timeseries</code></a> 或 <a href="#p-bold_roi_pearson_fc"><code>--bold-roi-pearson-fc</code></a> 时，此选项自动启用。</p>
             </div>
@@ -526,7 +526,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>启用后处理工作流去噪步骤中的头动帧处理，具体策略由 <code>bold_scrubbing_strategy</code> 变量定义。头动帧标记由混淆文件中的 <code>motion_outlier_XXX</code> 与 <code>scrub_fd_XXX_0pX_mask</code> 值定义。</p>
+              <p>在去噪阶段启用高头动帧清理（scrubbing），具体处理方式由 <code>--bold-scrubbing-strategy</code> 指定。头动帧标记由混淆文件中的 <code>motion_outlier_XXX</code> 与 <code>scrub_fd_XXX_0pX_mask</code> 值定义。</p>
             </div>
           </div>
 
@@ -538,8 +538,8 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <div class="param-desc">
               <p>指定 scrubbing 策略。目前支持 <code>regression</code> 与 <code>interpolation</code> 两种方法。</p>
               <ul>
-                <li><code>regression</code> — 在协变量回归过程中将头动帧回归掉。</li>
-                <li><code>interpolation</code> — 使用 PCHIP 方法处理头动帧。</li>
+                <li><code>regression</code> — 在混淆回归阶段通过尖峰回归（spike regression）消除高头动帧的影响。</li>
+                <li><code>interpolation</code> — 使用分段三次 Hermite 插值（PCHIP）对高头动帧进行插值替换。</li>
               </ul>
             </div>
           </div>
@@ -574,7 +574,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：0</span>
             </div>
             <div class="param-desc">
-              <p>每个检出的头动离群帧之前额外标记为离群点的 volume 数。</p>
+              <p>在每个检出的高头动帧之前，额外标记为异常帧的图像帧数（volume 数）。</p>
             </div>
           </div>
 
@@ -584,7 +584,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：0</span>
             </div>
             <div class="param-desc">
-              <p>每个检出的头动离群帧之后同样标记为离群点的 BOLD volume 数。设为 <code>0</code> 表示不向后扩展。</p>
+              <p>在每个检出的高头动帧之后，同样标记为异常帧的图像帧数（volume 数）。设为 <code>0</code> 表示不向后扩展。</p>
             </div>
           </div>
 
@@ -596,7 +596,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>基于生成的混淆回归量对 BOLD 进行去噪。根据所选选项，可包括 nuisance 回归、去趋势、时间滤波以及初始时间点剔除（<code>--bold-skip-frame</code>）。</p>
+              <p>基于生成的混淆回归量对 BOLD 进行去噪。根据所选选项，可包括混淆变量回归、去趋势、时间滤波以及初始时间点剔除（<code>--bold-skip-frame</code>）。</p>
             </div>
           </div>
 
@@ -611,9 +611,9 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
                 <li><code>motion6</code> — 六个刚体头动参数：<code>trans_x</code>、<code>trans_y</code>、<code>trans_z</code>、<code>rot_x</code>、<code>rot_y</code>、<code>rot_z</code>。</li>
                 <li><code>motion24</code> — Friston-24 头动模型：六个头动参数及其时间导数、平方项与平方导数。</li>
                 <li><code>motion24_wm_csf</code> — Friston-24 头动回归量，加上白质与脑脊液回归量（含导数与平方项）。</li>
-                <li><code>motion24_wm_csf_gsr</code> — Friston-24 头动回归量，加上白质、脑脊液与全信号回归量。包含全信号回归（GSR），使用时应有明确的方法学依据或敏感性分析支持。</li>
-                <li><code>acompcor6_motion24</code> — 前六个解剖学 CompCor 成分加上 Friston-24 头动回归量。</li>
-                <li><code>acompcor6_motion24_wm_csf</code> — 前六个解剖学 CompCor 成分加上 Friston-24 头动、白质与脑脊液回归量。</li>
+                <li><code>motion24_wm_csf_gsr</code> — Friston-24 头动回归量，加上白质、脑脊液与全脑信号回归量。包含全脑信号回归（GSR），使用时应有明确的方法学依据或敏感性分析支持。</li>
+                <li><code>acompcor6_motion24</code> — 前六个解剖 CompCor（aCompCor）成分加上 Friston-24 头动回归量。</li>
+                <li><code>acompcor6_motion24_wm_csf</code> — 前六个解剖 CompCor（aCompCor）成分加上 Friston-24 头动、白质与脑脊液回归量。</li>
               </ul>
             </div>
           </div>
@@ -624,7 +624,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：6</span>
             </div>
             <div class="param-desc">
-              <p>选择基于 aCompCor 的去噪策略时使用的解剖学 CompCor 成分数。例如设为 <code>6</code> 时使用前六个 aCompCor 成分。此参数仅对包含 <code>acompcor</code> 的策略生效。</p>
+              <p>选择基于 aCompCor 的去噪策略时使用的解剖 CompCor（aCompCor）成分数。例如设为 <code>6</code> 时使用前六个 aCompCor 成分。此参数仅对包含 <code>acompcor</code> 的策略生效。</p>
             </div>
           </div>
 
@@ -637,7 +637,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <p>指定 BOLD 去噪时使用的时间滤波模式。</p>
               <ul>
                 <li><code>bandpass</code> — 使用 <code>--bold-bandpass</code> 施加显式时间带通滤波，不使用 fMRIPrep 风格的 cosine 回归量。</li>
-                <li><code>cosine</code> — 使用 fMRIPrep 风格的 cosine 回归量去除高频漂移，禁用显式高通/低通滤波。</li>
+                <li><code>cosine</code> — 使用 fMRIPrep 风格的余弦基（cosine）回归量进行高通去漂移（去除低频漂移），不施加显式高通/低通滤波。</li>
                 <li><code>none</code> — 不使用 cosine 回归量，也不施加显式时间滤波。</li>
               </ul>
             </div>
@@ -677,11 +677,11 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <p>指定要计算的一个或多个 BOLD 指标。多个指标应以空格分隔的字符串提供。</p>
               <ul>
                 <li><code>reho</code> — 局部一致性（ReHo），使用 Kendall's W 度量相邻体素时间序列的局部同步性。</li>
-                <li><code>alff</code> — 配置频段内的低频振幅（ALFF）。</li>
+                <li><code>alff</code> — 指定频段内的低频振幅（ALFF）。</li>
                 <li><code>malff</code> — 均值归一化 ALFF，由体素级 ALFF 除以分析掩膜内的平均 ALFF 得到。</li>
                 <li><code>zalff</code> — Z 分数标准化 ALFF，对分析掩膜内的体素级 ALFF 值做标准化。</li>
                 <li><code>falff</code> — 分数低频振幅（fALFF），为低频振幅与全频段振幅之比。</li>
-                <li><code>int</code> — 固有神经时间尺度，由 BOLD 信号的时间自相关估计。</li>
+                <li><code>int</code> — 内在神经时间尺度（INT），由 BOLD 信号的时间自相关估计。</li>
               </ul>
               <p><strong>注意：</strong>ReHo 使用剔除头动帧后的时间序列计算；而 ALFF 系列指标（及其衍生指标）与 INT 使用完整序列（不剔除头动帧）计算。</p>
             </div>
@@ -748,7 +748,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>保存经 Fisher-z 变换的 Pearson FC 值，而非原始 Pearson 相关系数。推荐用于组级统计分析、边级统计检验、回归模型或组平均 FC 计算。若将 FC 矩阵直接用作图边权重（如机器学习或 GNN 模型），使用原始 Pearson 相关系数可能更合适。</p>
+              <p>保存经 Fisher-z 变换的 Pearson FC 值，而非原始 Pearson 相关系数。推荐用于组水平统计分析、连接边统计检验、回归模型或组平均 FC 计算。若将 FC 矩阵直接用作图边权重（如机器学习或 GNN 模型），使用原始 Pearson 相关系数可能更合适。</p>
             </div>
           </div>
         </section>
@@ -764,7 +764,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-type">字符串</span>
             </div>
             <div class="param-desc">
-              <p>当存在多个 DWI 采集时，指定要处理的 DWI 任务或采集标签。多个值以空格分隔传入即可。</p>
+              <p>当同一被试包含多组 DWI 扫描时，指定要处理的 DWI 任务或采集标签。多个值以空格分隔传入即可。</p>
             </div>
           </div>
 
@@ -774,7 +774,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-default">默认：auto</span>
             </div>
             <div class="param-desc">
-              <p>指定 DWI 的磁化率畸变校正（SDC）方法。</p>
+              <p>指定 DWI 的磁敏感畸变校正（SDC）方法。</p>
               <ul>
                 <li><code>auto</code> — 根据 BIDS 元数据与被试年龄自动选择最佳可用方法。
                   <ul>
@@ -785,7 +785,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
                 <li><code>pepolar</code> — 使用反向相位编码 b0 图像进行校正（FSL TOPUP）。</li>
                 <li><code>fieldmap</code> — 使用基于 GRE 的场图进行畸变校正。</li>
                 <li><code>synb0</code> — 使用 Synb0-DISCO 合成无畸变 b0 图像进行校正。在 <code>--age-group infant</code> 下禁用。</li>
-                <li><code>none</code> — 禁用磁化率畸变校正。</li>
+                <li><code>none</code> — 禁用磁敏感畸变校正。</li>
               </ul>
             </div>
           </div>
@@ -824,7 +824,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-warn">当前版本未支持</span>
             </div>
             <div class="param-desc">
-              <p>指定启用 CSD 计算时生成的相关输出。典型输出包括白质纤维方向分布及相关的组织响应成分，具体取决于当前实现。</p>
+              <p>启用 CSD 计算时，用于指定需要导出的相关结果（如白质纤维方向分布等）。</p>
               <p><strong>注意：</strong>该参数在当前版本中尚未支持（预留参数，将在后续版本中提供）。</p>
             </div>
           </div>
@@ -945,7 +945,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>基于纤维追踪输出构建基于图谱的结构连接矩阵。需要通过 <code>--cortex-atlas DK Brainnetome Glasser ...</code> 指定皮层图谱。</p>
+              <p>根据纤维追踪结果与所选脑图谱构建结构连接矩阵。需要通过 <code>--cortex-atlas DK Brainnetome Glasser ...</code> 指定皮层图谱。</p>
               <p>自动启用 <a href="#p-dwi_fiber_track"><code>--dwi-fiber-track</code></a> 与 <a href="#p-dwi_cal_csd"><code>--dwi-cal-csd</code></a>。注意：若 <a href="#p-fiber_track_algorithm"><code>--fiber-track-algorithm</code></a> 中不包含 <code>ifod2</code>，OmniPrep 当前会基于 iFOD2 追踪构建结构连接组。</p>
             </div>
           </div>
@@ -966,28 +966,35 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <span class="badge badge-flag">布尔参数</span>
             </div>
             <div class="param-desc">
-              <p>在结构连接组构建时施加节点体积倒数缩放。该选项根据相连节点的体积倒数缩放连接权重，可降低 ROI 大小对连接估计的影响。</p>
+              <p>构建结构连接组时按相连脑区体积的倒数对连接权重进行归一化缩放。该选项根据相连节点的体积倒数缩放连接权重，可降低 ROI 大小对连接估计的影响。</p>
             </div>
           </div>
         </section>
 
         <section id="hpc-env">
-          <h2>HPC 集群环境变量参考（<code>omniprep_singularity.sh</code>）</h2>
-          <p class="lead-copy">使用 <code>omniprep_singularity.sh</code> 在 SLURM 集群上运行时，脚本会自动从集群探测 GPU 与节点硬件规格；若受限于调度权限或需手动指定分区与显存，可通过以下环境变量覆盖默认值：</p>
+          <h2>HPC 集群选项与环境变量（<code>omniprep_singularity.sh</code>）</h2>
+          <p class="lead-copy">使用 <code>omniprep_singularity.sh</code> 在 SLURM 集群上运行时，脚本会自动探测分区（按 GRES 识别 GPU 分区、优先取带 <code>*</code> 的默认分区作为 CPU 分区）、CPU/GPU 节点的核数与内存（取两类分区的较小值并预留 5% 内存余量）以及常见 GPU 显存（型号映射辅以 <code>nvidia-smi</code>）。当自动探测受限时，OmniPrep 会采用保守安全兜底值并打印警告，避免资源超发导致 OOM 或作业永久 <code>PENDING</code>。可通过命令行参数或环境变量覆盖默认值（命令行参数优先级高于环境变量）：</p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>环境变量</th><th>说明</th><th>默认值</th></tr></thead>
+              <thead><tr><th>CLI 参数</th><th>环境变量</th><th>说明</th><th>默认值与兜底</th></tr></thead>
               <tbody>
-                <tr><td><code>OMNIPREP_SINGULARITY_BIN</code></td><td>Singularity 可执行文件路径</td><td><code>singularity</code></td></tr>
-                <tr><td><code>OMNIPREP_NEXTFLOW_BIN</code></td><td>Nextflow 可执行文件路径</td><td><code>nextflow</code></td></tr>
-                <tr><td><code>OMNIPREP_CPU_QUEUE</code></td><td>SLURM CPU 任务提交分区名称</td><td><code>partCU</code></td></tr>
-                <tr><td><code>OMNIPREP_GPU_QUEUE</code></td><td>SLURM GPU 任务提交分区名称</td><td><code>partGPU</code></td></tr>
-                <tr><td><code>OMNIPREP_SYS_GPU_COUNT</code></td><td>单计算节点 GPU 卡数</td><td>自动探测（兜底 4）</td></tr>
-                <tr><td><code>OMNIPREP_SYS_VRAM</code></td><td>单张 GPU 显存大小（MB）</td><td>自动探测（兜底 40960）</td></tr>
-                <tr><td><code>OMNIPREP_SYS_CPUS</code></td><td>单计算节点 CPU 核心数</td><td>自动探测（兜底 48）</td></tr>
-                <tr><td><code>OMNIPREP_SYS_MEM</code></td><td>单计算节点内存大小（GB）</td><td>自动探测（兜底 700）</td></tr>
+                <tr><td>—</td><td><code>OMNIPREP_SINGULARITY_BIN</code></td><td>Singularity / Apptainer 可执行文件路径</td><td><code>singularity</code></td></tr>
+                <tr><td>—</td><td><code>OMNIPREP_NEXTFLOW_BIN</code></td><td>Nextflow 可执行文件路径</td><td><code>nextflow</code></td></tr>
+                <tr><td><code>--cpu-queue &lt;NAME&gt;</code></td><td><code>OMNIPREP_CPU_QUEUE</code></td><td>SLURM CPU 任务提交分区名称</td><td>自动探测（优先 SLURM 默认 <code>*</code> 分区，其次首个非 GPU 分区；若均未探测到则列出可用分区并退出）</td></tr>
+                <tr><td><code>--gpu-queue &lt;NAME&gt;</code></td><td><code>OMNIPREP_GPU_QUEUE</code></td><td>SLURM GPU 任务提交分区名称</td><td>按 GPU GRES 自动探测（未检测到 GPU 分区时自动回退为纯 CPU 模式）</td></tr>
+                <tr><td><code>--queue-size &lt;N&gt;</code></td><td><code>OMNIPREP_QUEUE_SIZE</code></td><td>Nextflow 向 SLURM 提交的最大并发作业数</td><td><code>50</code></td></tr>
+                <tr><td><code>--sys-gpu-count &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_GPU_COUNT</code></td><td>单计算节点 GPU 卡数</td><td>自动探测（保守兜底：<code>1</code>）</td></tr>
+                <tr><td><code>--sys-vram &lt;MB&gt;</code></td><td><code>OMNIPREP_SYS_VRAM</code></td><td>单张 GPU 显存大小（MB）</td><td>按 GPU 型号 / <code>nvidia-smi</code> 自动探测（保守兜底：<code>12288</code>）</td></tr>
+                <tr><td><code>--sys-cpus &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_CPUS</code></td><td>单计算节点最大 CPU 核心数</td><td>自动探测，取 CPU/GPU 分区较小值（保守兜底：<code>8</code>）</td></tr>
+                <tr><td><code>--sys-mem &lt;GB&gt;</code></td><td><code>OMNIPREP_SYS_MEM</code></td><td>单计算节点最大可用内存（GB）</td><td>自动探测，取 CPU/GPU 分区较小值并预留 5%（保守兜底：<code>32</code>）</td></tr>
+                <tr><td><code>--sys-total-gpus &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_TOTAL_GPUS</code></td><td>集群 GPU 总卡数（控制 GPU 任务并发上限）</td><td>自动汇总 GPU 节点卡数（兜底：<code>--sys-gpu-count</code>）</td></tr>
+                <tr><td><code>--no-local-image-cache</code></td><td><code>OMNIPREP_LOCAL_IMAGE_CACHE</code></td><td>仅当计算节点 <code>/tmp</code> 剩余空间 &ge; 镜像体积 + 10 GiB 时才缓存镜像到本地，否则自动改用共享存储</td><td><code>true</code>（传入 <code>--no-local-image-cache</code> 或设为 <code>false</code> 可禁用）</td></tr>
               </tbody>
             </table>
+          </div>
+          <div class="callout note">
+            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p><strong>集群提交提示：</strong>使用 <code>sbatch</code> 提交主控脚本时，请通过 <code>sbatch -J omniprep_main -p &lt;CPU分区&gt; /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh ...</code> 指定集群的 CPU 分区。若任一硬件参数使用了保守兜底值，脚本会输出明确 <code>WARNING</code>，建议按实际节点规格传入 <code>--sys-*</code> 参数或 <code>OMNIPREP_SYS_*</code> 环境变量以充分利用集群算力。</p>
           </div>
         </section>
 
@@ -1073,6 +1080,25 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --skip-bids-validation --device auto --nthreads 8</code></pre>
           </div>
           <p class="xref"><strong>提示：</strong>单月龄新生儿队列也可显式指定固定模板（如 <code>--subcortex-atlas dHCPDrawEM40 --cerebellum-atlas UNC4DCereb00moAnat22</code>）；若同时运行婴幼儿 DWI 纤维追踪，建议配合 <code>--fiber-track-select 3000000 --fiber-track-minlength 3 --fiber-track-maxlength 120</code>。</p>
+
+          <h3>HPC 集群（SLURM + Singularity）：多节点大队列运行</h3>
+          <div class="code-block">
+            <div class="cb-head"><span class="cb-label">bash — SLURM HPC</span><button class="copy-btn">复制</button></div>
+            <pre><code>sbatch -J omniprep_main -p &lt;cpu_partition&gt; \
+  /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh \
+  /path/to/omniprep.simg \
+  /path/to/bids \
+  /path/to/output \
+  participant \
+  --fs-license-file /path/to/license.txt \
+  --cpu-queue &lt;cpu_partition&gt; --gpu-queue &lt;gpu_partition&gt; \
+  --tasks anat bold dwi --age-group adult \
+  --cortex-atlas DK Schaefer200P7N Brainnetome \
+  --subcortex-atlas Brainnetome \
+  --cerebellum-atlas SUIT \
+  --clean-workdir --ignore-error --device auto --nthreads 8 --queue-size 50</code></pre>
+          </div>
+          <p class="xref"><strong>提示：</strong>省略 <code>--cpu-queue</code> / <code>--gpu-queue</code> 时会自动探测 SLURM 分区；中断续跑时保持参数不变并追加 <code>--resume</code> 即可。硬件参数覆盖参见 <a href="#hpc-env">HPC 集群选项与环境变量 ↑</a>。</p>
         </section>
 
         <section id="references">

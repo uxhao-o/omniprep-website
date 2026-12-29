@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span>文档</div>
         <h1>文档</h1>
-        <p class="lead">运行 OmniPrep 所需的一切——各模态的处理流程、输出内容、启动方式，以及完整的参数参考。</p>
+        <p class="lead">了解 OmniPrep 的处理原理、数据结构与参数配置，快速找到日常分析所需的参考指南。</p>
       </div>
     </section>
 
@@ -19,8 +19,8 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <div class="card-icon teal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
-            <h3>快速上手</h3>
-            <p>运行前准备、三种运行命令（Docker / Singularity / SLURM），以及常见研究设计的一键配置模板。</p>
+            <h3>使用指南与场景模板</h3>
+            <p>BIDS 年龄及 fMRI/DWI 元数据准备、命令行语法与显式配置规范，以及成人、婴幼儿与 HPC 集群的一键配置模板。</p>
           </a>
 
           <a class="card doc-card" href={`${baseUrl}/zh/docs/pipeline/`}>
@@ -28,7 +28,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
             </div>
             <h3>处理流程</h3>
-            <p>sMRI、fMRI、dMRI 的分步工作流，以及加速最耗时环节的四个深度学习模型。</p>
+            <p>sMRI、fMRI、dMRI 的分步工作流，以及全生命周期年龄路由与九个深度学习模型。</p>
           </a>
 
           <a class="card doc-card" href={`${baseUrl}/zh/docs/outputs/`}>
@@ -44,7 +44,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
             </div>
             <h3>参数参考</h3>
-            <p>完整命令行接口——流程与执行、图谱、BOLD 与 DWI 选项，HPC 环境变量，以及示例。</p>
+            <p>完整命令行接口——流程与执行、图谱、BOLD 与 DWI 选项，HPC 选项与环境变量，以及示例。</p>
           </a>
         </div>
       </div>

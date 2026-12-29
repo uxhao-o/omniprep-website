@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/`}>Home</a><span class="sep">/</span>Documentation</div>
         <h1>Documentation</h1>
-        <p class="lead">Everything you need to run OmniPrep — how each modality is preprocessed, what gets produced, how to launch the pipeline, and the complete parameter reference.</p>
+        <p class="lead">Learn how OmniPrep processes multimodal MRI data, organizes its outputs, and configures each workflow step.</p>
       </div>
     </section>
 
@@ -19,8 +19,8 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <div class="card-icon teal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
-            <h3>Quick Start</h3>
-            <p>Prerequisites, the three run commands (Docker / Singularity / SLURM), and ready-to-use configuration recipes for common study designs.</p>
+            <h3>Usage &amp; Recipes</h3>
+            <p>BIDS age and fMRI/DWI metadata preparation, CLI syntax &amp; explicit conventions, and ready-to-use recipes for adult, infant, and HPC cohorts.</p>
           </a>
 
           <a class="card doc-card" href={`${baseUrl}/docs/pipeline/`}>
@@ -28,7 +28,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
             </div>
             <h3>Processing Pipeline</h3>
-            <p>Step-by-step workflows for sMRI, fMRI and dMRI, plus the four deep-learning models that accelerate the slowest stages.</p>
+            <p>Step-by-step workflows for sMRI, fMRI and dMRI, plus lifespan age routing and nine deep-learning models.</p>
           </a>
 
           <a class="card doc-card" href={`${baseUrl}/docs/outputs/`}>
@@ -44,7 +44,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
             </div>
             <h3>Parameter Reference</h3>
-            <p>The complete command-line interface — workflow &amp; execution, atlas, BOLD, and DWI options, HPC environment variables, and examples.</p>
+            <p>The complete command-line interface — workflow &amp; execution, atlas, BOLD, and DWI options, HPC options &amp; environment variables, and examples.</p>
           </a>
         </div>
       </div>

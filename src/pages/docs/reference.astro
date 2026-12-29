@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/`}>Home</a><span class="sep">/</span><a href={`${baseUrl}/docs/`}>Documentation</a><span class="sep">/</span>Parameter reference</div>
         <h1>Parameter Reference</h1>
-        <p class="lead">The complete command-line interface of OmniPrep, organized by category. Every option is documented with its type, default value, and behavior.</p>
+        <p class="lead">Look up every command-line option, SLURM cluster variable, runnable example, and reference for built-in brain atlases.</p>
       </div>
     </section>
 
@@ -29,7 +29,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
           <li><a href="#dwi-correction-alignment">Correction &amp; alignment</a></li>
           <li><a href="#dwi-fiber">Fiber reconstruction &amp; tractography</a></li>
           <li><a href="#dwi-metrics-connectome">Metrics &amp; structural connectome</a></li>
-          <li><a class="level-1" href="#hpc-env">HPC environment variables</a></li>
+          <li><a class="level-1" href="#hpc-env">HPC options &amp; env vars</a></li>
           <li><a class="level-1" href="#examples">Examples</a></li>
           <li><a class="level-1" href="#references">Atlas references</a></li>
         </ul>
@@ -37,7 +37,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
       <article class="doc-content">
 
-        <p class="xref"><strong>Where things fit:</strong> see how each option maps to a processing step in <a href={`${baseUrl}/docs/pipeline/`}>Processing pipeline ↗</a> · see what each option produces in <a href={`${baseUrl}/docs/outputs/`}>Outputs &amp; derivatives ↗</a> · for a running start, see <a href={`${baseUrl}/docs/quickstart/`}>Quick start ↗</a></p>
+        <p class="xref"><strong>Where things fit:</strong> see how each option maps to a processing step in <a href={`${baseUrl}/docs/pipeline/`}>Processing pipeline ↗</a> · see what each option produces in <a href={`${baseUrl}/docs/outputs/`}>Outputs &amp; derivatives ↗</a> · for a running start, see <a href={`${baseUrl}/docs/quickstart/`}>Usage &amp; recipes ↗</a></p>
 
         <section id="general-options">
           <h2>Workflow &amp; execution options</h2>
@@ -972,22 +972,29 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
         </section>
 
         <section id="hpc-env">
-          <h2>HPC environment variables (<code>omniprep_singularity.sh</code>)</h2>
-          <p class="lead-copy">When running on a SLURM cluster via <code>omniprep_singularity.sh</code>, the wrapper auto-detects GPU and node hardware specs. If you are restricted by scheduler permissions or need to specify a partition or VRAM manually, override the following environment variables:</p>
+          <h2>HPC options &amp; environment variables (<code>omniprep_singularity.sh</code>)</h2>
+          <p class="lead-copy">When running on a SLURM cluster via <code>omniprep_singularity.sh</code>, the wrapper automatically detects SLURM partitions (identifying the GPU partition by GRES and the CPU partition from the default <code>*</code> partition), CPU/GPU node specs (taking the minimum across both partitions with a 5% memory reserve), and GPU VRAM (via model mapping or <code>nvidia-smi</code>). When auto-detection is restricted, OmniPrep falls back to conservative safe defaults and prints a warning to prevent OOM kills or stuck <code>PENDING</code> jobs. Override any setting via CLI options or environment variables (CLI options take precedence):</p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Variable</th><th>Description</th><th>Default</th></tr></thead>
+              <thead><tr><th>CLI option</th><th>Environment variable</th><th>Description</th><th>Default / fallback</th></tr></thead>
               <tbody>
-                <tr><td><code>OMNIPREP_SINGULARITY_BIN</code></td><td>Path to the Singularity executable</td><td><code>singularity</code></td></tr>
-                <tr><td><code>OMNIPREP_NEXTFLOW_BIN</code></td><td>Path to the Nextflow executable</td><td><code>nextflow</code></td></tr>
-                <tr><td><code>OMNIPREP_CPU_QUEUE</code></td><td>SLURM partition for CPU tasks</td><td><code>partCU</code></td></tr>
-                <tr><td><code>OMNIPREP_GPU_QUEUE</code></td><td>SLURM partition for GPU tasks</td><td><code>partGPU</code></td></tr>
-                <tr><td><code>OMNIPREP_SYS_GPU_COUNT</code></td><td>GPU count per compute node</td><td>auto-detected (fallback 4)</td></tr>
-                <tr><td><code>OMNIPREP_SYS_VRAM</code></td><td>Per-GPU VRAM size (MB)</td><td>auto-detected (fallback 40960)</td></tr>
-                <tr><td><code>OMNIPREP_SYS_CPUS</code></td><td>CPU cores per compute node</td><td>auto-detected (fallback 48)</td></tr>
-                <tr><td><code>OMNIPREP_SYS_MEM</code></td><td>Memory per compute node (GB)</td><td>auto-detected (fallback 700)</td></tr>
+                <tr><td>—</td><td><code>OMNIPREP_SINGULARITY_BIN</code></td><td>Path to the Singularity / Apptainer executable</td><td><code>singularity</code></td></tr>
+                <tr><td>—</td><td><code>OMNIPREP_NEXTFLOW_BIN</code></td><td>Path to the Nextflow executable</td><td><code>nextflow</code></td></tr>
+                <tr><td><code>--cpu-queue &lt;NAME&gt;</code></td><td><code>OMNIPREP_CPU_QUEUE</code></td><td>SLURM partition for CPU tasks</td><td>Auto-detected (SLURM default <code>*</code> partition, then first non-GPU partition; exits with available partition list if undetectable)</td></tr>
+                <tr><td><code>--gpu-queue &lt;NAME&gt;</code></td><td><code>OMNIPREP_GPU_QUEUE</code></td><td>SLURM partition for GPU tasks</td><td>Auto-detected by GPU GRES (falls back to CPU-only mode if no GPU partition is found)</td></tr>
+                <tr><td><code>--queue-size &lt;N&gt;</code></td><td><code>OMNIPREP_QUEUE_SIZE</code></td><td>Maximum concurrent SLURM jobs submitted by Nextflow</td><td><code>50</code></td></tr>
+                <tr><td><code>--sys-gpu-count &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_GPU_COUNT</code></td><td>GPUs per compute node</td><td>Auto-detected (conservative fallback: <code>1</code>)</td></tr>
+                <tr><td><code>--sys-vram &lt;MB&gt;</code></td><td><code>OMNIPREP_SYS_VRAM</code></td><td>Single-GPU VRAM size (MB)</td><td>Auto-detected via GPU model / <code>nvidia-smi</code> (conservative fallback: <code>12288</code>)</td></tr>
+                <tr><td><code>--sys-cpus &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_CPUS</code></td><td>Max CPU cores per compute node</td><td>Auto-detected, min of CPU &amp; GPU partitions (conservative fallback: <code>8</code>)</td></tr>
+                <tr><td><code>--sys-mem &lt;GB&gt;</code></td><td><code>OMNIPREP_SYS_MEM</code></td><td>Max usable memory per compute node (GB)</td><td>Auto-detected, min of CPU &amp; GPU partitions with 5% reserve (conservative fallback: <code>32</code>)</td></tr>
+                <tr><td><code>--sys-total-gpus &lt;N&gt;</code></td><td><code>OMNIPREP_SYS_TOTAL_GPUS</code></td><td>Total GPUs across the cluster (governs GPU task concurrency)</td><td>Auto-detected sum across GPU nodes (fallback: <code>--sys-gpu-count</code>)</td></tr>
+                <tr><td><code>--no-local-image-cache</code></td><td><code>OMNIPREP_LOCAL_IMAGE_CACHE</code></td><td>Copy the Singularity image to node-local <code>/tmp</code> only when <code>/tmp</code> has &ge; image size + 10 GiB free; automatically uses shared storage otherwise</td><td><code>true</code> (pass <code>--no-local-image-cache</code> or set <code>false</code> to disable)</td></tr>
               </tbody>
             </table>
+          </div>
+          <div class="callout note">
+            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p><strong>Cluster submission tip:</strong> specify your cluster's CPU partition for the controller job with <code>sbatch -J omniprep_main -p &lt;cpu_partition&gt; /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh ...</code>. Whenever a hardware metric uses a conservative fallback, the script prints a <code>WARNING</code>; supply <code>--sys-*</code> options or <code>OMNIPREP_SYS_*</code> environment variables matching your node specs to utilize full cluster capacity.</p>
           </div>
         </section>
 
@@ -1073,6 +1080,25 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --skip-bids-validation --device auto --nthreads 8</code></pre>
           </div>
           <p class="xref"><strong>Notes:</strong> Single-age neonatal cohorts can also specify fixed templates (e.g. <code>--subcortex-atlas dHCPDrawEM40 --cerebellum-atlas UNC4DCereb00moAnat22</code>). When running infant DWI tractography, <code>--fiber-track-select 3000000 --fiber-track-minlength 3 --fiber-track-maxlength 120</code> is recommended.</p>
+
+          <h3>HPC cluster (SLURM + Singularity): multi-node cohort</h3>
+          <div class="code-block">
+            <div class="cb-head"><span class="cb-label">bash — SLURM HPC</span><button class="copy-btn">Copy</button></div>
+            <pre><code>sbatch -J omniprep_main -p &lt;cpu_partition&gt; \
+  /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh \
+  /path/to/omniprep.simg \
+  /path/to/bids \
+  /path/to/output \
+  participant \
+  --fs-license-file /path/to/license.txt \
+  --cpu-queue &lt;cpu_partition&gt; --gpu-queue &lt;gpu_partition&gt; \
+  --tasks anat bold dwi --age-group adult \
+  --cortex-atlas DK Schaefer200P7N Brainnetome \
+  --subcortex-atlas Brainnetome \
+  --cerebellum-atlas SUIT \
+  --clean-workdir --ignore-error --device auto --nthreads 8 --queue-size 50</code></pre>
+          </div>
+          <p class="xref"><strong>Notes:</strong> Omit <code>--cpu-queue</code> / <code>--gpu-queue</code> to auto-detect SLURM partitions, or add <code>--resume</code> to continue an interrupted run. See <a href="#hpc-env">HPC options &amp; environment variables ↑</a> for hardware overrides.</p>
         </section>
 
         <section id="references">

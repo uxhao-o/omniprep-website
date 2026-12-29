@@ -17,7 +17,7 @@ export const site = {
   /** Deployment base path ('' for apex, '/omniprep-website' for a project repo). */
   basePath: '',
   /** Current pipeline version (also drives versioned-docs release names). */
-  version: '26.3.1',
+  version: '27.1.2',
 };
 
 export const repoUrl = `https://github.com/${site.githubUser}/${site.githubRepo}`;

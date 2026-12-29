@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>处理流程</div>
         <h1>处理流程</h1>
-        <p class="lead">遵循 BIDS 规范的端到端多模态处理框架，涵盖结构像、功能像与弥散像预处理、全生命周期年龄路由与分层质量控制。</p>
+        <p class="lead">深入理解 sMRI、fMRI 与 dMRI 的处理步骤、跨生命周期年龄路由、质量控制及深度学习加速模块。</p>
       </div>
     </section>
 
@@ -134,10 +134,10 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
           <p class="lead-copy">质量控制内嵌于全部三种模态，并汇聚为三级标准化报告：</p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>轨道 / 层级</th><th>评估内容</th></tr></thead>
+              <thead><tr><th>质控类别 / 报告层级</th><th>评估内容</th></tr></thead>
               <tbody>
                 <tr><td><strong>结构像 QC</strong></td><td>脑掩膜完整性、组织分割、白质/软脑膜表面重建以及 SynthMorph 标准模板与 ACPC 双空间配准质量。</td></tr>
-                <tr><td><strong>功能像 QC</strong></td><td>FD/DVARS 头动统计与离群帧、BOLD-to-T1w 及模板共配准精度、去噪前后信号残留方差与地毯图（carpet plot）。</td></tr>
+                <tr><td><strong>功能像 QC</strong></td><td>FD/DVARS 头动统计与离群帧、BOLD-to-T1w 及模板配准精度、去噪前后信号残留方差与地毯图（carpet plot）。</td></tr>
                 <tr><td><strong>扩散像 QC</strong></td><td>伪影与畸变校正效果、DWI-to-T1w 与 ACPC 对齐质量、头动统计及逐层信号离群特征。</td></tr>
                 <tr><td><strong>分层报告</strong></td><td><strong>RUN</strong>（工作流状态、性能与时间线）、<strong>SUBJECT</strong>（个体多模态诊断 SVG 与质控指标）、<strong>COHORT</strong>（队列分布与基于阈值的样本剔除标记），各级均导出交互式 HTML 与结构化 JSON/TSV 表格。</td></tr>
               </tbody>
@@ -147,7 +147,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
         <section id="deep-learning-models">
           <h2>深度学习模型</h2>
-          <p class="lead-copy">OmniPrep 集成一系列深度学习模块，用于加速传统最耗时的关键步骤，并为婴幼儿等特殊发育阶段提供专用稳健性。</p>
+          <p class="lead-copy">OmniPrep 集成一系列深度学习模块，用于加速传统最耗时的关键步骤，并保障婴幼儿等发育早期数据的处理稳健性。</p>
 
           <div class="table-wrap">
             <table>
@@ -212,7 +212,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             <span class="pager-arrow">←</span>
             <span class="pager-text">
               <span class="pager-label">上一页</span>
-              <span class="pager-title">快速上手</span>
+              <span class="pager-title">使用指南与场景模板</span>
             </span>
           </a>
           <a class="pager next" href={`${baseUrl}/zh/docs/outputs/`}>

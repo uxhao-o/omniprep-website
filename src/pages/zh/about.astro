@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   <div class="container">
     <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span>关于 OmniPrep</div>
     <h1>关于 OmniPrep</h1>
-    <p class="lead">加速大规模多模态MRI研究的统一流程</p>
+    <p class="lead">加速全生命周期大规模多模态 MRI 研究的统一流程。</p>
   </div>
 </section>
 
@@ -31,12 +31,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               <h2>概览</h2>
               <img src={`${baseUrl}/assets/img/logo-full.svg`} alt="OmniPrep logo" style="max-width:340px;margin:0 auto 28px;display:block" />
               <p>
-                  OmniPrep 是一个统一的神经影像流程，在单一连续的工作流中标准化并预处理<strong>结构（sMRI）</strong>、<strong>功能（fMRI）</strong>和<strong>弥散（dMRI）</strong> MRI 数据。
-                  它基于<a href="https://www.nextflow.io/">Nextflow</a> 构建，容器化、可续跑，能够从单机扩展到云服务器与大型 HPC 集群。
+                  <strong>OmniPrep</strong> 是一套遵循 <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">BIDS</a> 规范的端到端多模态 MRI 处理流程，将<strong>结构（sMRI）</strong>、<strong>功能（fMRI）</strong>与<strong>弥散（dMRI）</strong>影像的预处理、后处理与定量特征提取整合于同一工作流中。流程以结构像构建共享解剖参考与空间变换并直接传递至功能与弥散分支，再借助共享脑图谱库的模态特异性映射，使形态学特征、功能连接（FC）与结构连接组（SC）在脑区定义上严格保持一致，彻底告别传统多工具手工拼接。
               </p>
               <p>
-                  除预处理外，OmniPrep 还生成分析就绪的衍生数据：图集级与 ROI 级形态学特征、体素级与 ROI 级功能指标（ReHo、ALFF/fALFF、INT、时间序列、功能连接），
-                  以及弥散衍生的纤维追踪与结构连接组——均内置质量控制。
+                  面向大规模与跨年龄段队列，OmniPrep 以深度学习模型加速皮层分割、表面重建与空间标准化等关键耗时步骤，并结合 <a href="https://www.nextflow.io/" target="_blank" rel="noopener">Nextflow</a> 细粒度任务并行与自研 <strong>VELA-GPU</strong> 显存感知调度，实现从单机工作站到云服务器与大型 HPC 集群的高效扩展与断点续跑。同时，流程自动解析被试扫描期月龄，在全生命周期内自适应匹配标准模板与畸变校正策略，并为 0–2 岁婴幼儿提供专用的解剖重建、球面配准与发育图谱分支。
+              </p>
+              <p>
+                  OmniPrep 不止步于预处理，而是端到端直接生成可直接用于组水平统计的分析就绪衍生数据——涵盖皮层与皮层下形态学指标、体素级及 ROI 级功能指标（ReHo、ALFF/fALFF、INT、时间序列与功能连接）、DTI/CSD 纤维追踪与 SIFT2 加权结构连接组，并内置覆盖运行、被试与队列三级的交互式质量控制（QC）报告。全部软件依赖与模型权重均封装于 Docker 与 Singularity/Apptainer 容器中，配合跨平台桌面 GUI，让临床与神经科学研究者无需编写脚本即可独立完成可复现的多模态影像分析。
               </p>
           </section>
 
@@ -48,99 +49,110 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
                 <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
               </div>
               <h3>统一</h3>
-              <p>一个命令、一个配置面、一套输出规范，覆盖 sMRI、fMRI 与 dMRI。</p>
+              <p>一条命令整合 sMRI、fMRI 与 dMRI 的预处理与特征提取，共享解剖参考与脑图谱映射，确保跨模态脑区严格一致。</p>
             </div>
             <div class="card">
               <div class="card-icon teal">
                 <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
               </div>
-              <h3>可扩展</h3>
-              <p>Nextflow 在本地、集群与云端执行器之间调度，无需改变接口。</p>
+              <h3>高效可扩展</h3>
+              <p>深度学习加速关键重建步骤，结合 Nextflow 细粒度并行与 VELA-GPU 显存调度，无缝扩展至单机、云端与 HPC 集群。</p>
             </div>
             <div class="card">
               <div class="card-icon orange">
                 <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
               </div>
-              <h3>稳健</h3>
-              <p>自动年龄检测、自适应模板与畸变校正策略、可续跑、选择性容错。</p>
+              <h3>全生命周期稳健</h3>
+              <p>自动解析扫描月龄并匹配适龄模板、婴幼儿专用分支与畸变校正策略，支持断点续跑与选择性容错。</p>
             </div>
             <div class="card">
               <div class="card-icon green">
                 <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               </div>
-              <h3>可复现</h3>
-              <p>容器化依赖、<a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">Brain Imaging Data Structure（BIDS）</a> 输入、标准化衍生数据、版本化 QC 产物。</p>
+              <h3>可复现与零门槛</h3>
+              <p>基于 <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">BIDS</a> 规范、版本锁定容器、三级交互式 QC 报告与桌面 GUI，让非工程背景研究者也能轻松复现。</p>
             </div>
           </div>
 </section>
 <section id="roadmap">
 <h2>路线图</h2>
+<div class="table-wrap">
 <table>
 <thead>
 <tr>
 <th>里程碑</th>
 <th>状态</th>
+<th>说明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>多模态预处理（sMRI / fMRI / dMRI）</td>
 <td><span class="badge badge-flag">进行中</span></td>
+<td>基于 Nextflow 与 Docker / Singularity 的核心工作流。</td>
 </tr>
 <tr>
-<td>图集与 ROI 衍生数据（形态学、时间序列、FC、连接组）</td>
+<td>图谱与 ROI 衍生数据</td>
 <td><span class="badge badge-flag">进行中</span></td>
+<td>形态学特征、ROI 时间序列、功能连接与结构连接组。</td>
 </tr>
 <tr>
-<td>自动化 QC（报告、trace、时间线、头动 scrubbing）</td>
+<td>自动化质量控制</td>
 <td><span class="badge badge-flag">进行中</span></td>
+<td>运行报告、任务执行记录、时间线与头动帧清理。</td>
 </tr>
 <tr>
 <td>桌面 GUI 应用</td>
 <td><span class="badge badge-flag">进行中</span></td>
-<td>跨平台桌面应用，用于配置并启动流程。</td>
+<td>跨平台桌面端应用，用于可视化配置与启动任务。</td>
 </tr>
 <tr>
-<td>扩展图集目录</td>
+<td>扩展内置图谱库</td>
 <td><span class="badge badge-default">计划中</span></td>
+<td>补充更多皮层与皮层下脑区图谱。</td>
 </tr>
 <tr>
-<td>组级工作流</td>
+<td>组水平统计分析工作流</td>
 <td><span class="badge badge-default">计划中</span></td>
+<td>面向大队列的汇总分析与组水平统计。</td>
 </tr>
 </tbody>
 </table>
+</div>
 </section>
 <section id="citation">
 <h2>引用</h2>
 <p>如果你在研究中使用 OmniPrep，请引用本项目（及其所依赖的上游工具）。正式引用将在论文发表后补充。</p>
-<pre><code class="language-bibtex">@software&#123;omniprep,
-  title   = &#123;OmniPrep: A Unified Pipeline for Accelerating Large-Scale Multimodal MRI Research&#125;,
+<div class="code-block">
+<div class="cb-head"><span class="cb-label">bibtex</span><button class="copy-btn">复制</button></div>
+<pre><code>@software&#123;omniprep,
+  title   = &#123;OmniPrep: A Unified Pipeline for Accelerating Large-Scale Multimodal MRI Research Across the Lifespan&#125;,
   author  = &#123;OmniPrep Contributors&#125;,
   year    = &#123;2026&#125;,
   url     = &#123;{codeRepoUrl}&#125;
-&#125;
-</code></pre>
+&#125;</code></pre>
+</div>
 </section>
 <section id="acknowledgements">
 <h2>致谢</h2>
-<p>OmniPrep 基于并深深受益于开放神经影像社区。关键依赖与灵感来源包括：</p>
+<p>OmniPrep 的开发得益于开放神经影像社区的众多开源项目，主要依赖与参考包括：</p>
 <ul>
+<li><a href="https://deepprep.readthedocs.io/" target="_blank" rel="noopener">DeepPrep</a> — 深度学习加速预处理与工作流编排范式</li>
 <li><a href="https://surfer.nmr.mgh.harvard.edu/">FreeSurfer</a> — 皮层重建与分割</li>
 <li><a href="https://fmriprep.org/">fMRIPrep</a> / <a href="https://www.nipreps.org/">NiPreps</a> — 预处理方法学</li>
 <li><a href="https://www.nextflow.io/">Nextflow</a> — 工作流编排</li>
 <li><a href="https://fsl.fmrib.ox.ac.uk/">FSL</a> 与 <a href="https://mrtrix.readthedocs.io/">MRtrix3</a> — 畸变校正、纤维追踪、连接组学</li>
-<li><a href="https://bids.neuroimaging.io/">BIDS</a> — OmniPrep 消费并遵循的数据标准</li>
-<li>Power 等人 — 头动帧检测方法学</li>
+<li><a href="https://bids.neuroimaging.io/">BIDS</a> — OmniPrep 采用并遵循的数据组织规范</li>
+<li>Power 等人 — 头动异常帧检测方法</li>
 </ul>
 </section>
 <section id="contributing">
 <h2>贡献</h2>
-<p>OmniPrep 以开放方式开发。欢迎贡献——bug 报告、功能请求、文档改进与 pull request。请遵循项目的贡献指南。</p>
+<p>OmniPrep 采用开源协作开发，欢迎提交问题反馈（Issue）、功能建议、文档改进或代码拉取请求（Pull Request），请先参阅项目贡献指南。</p>
 </section>
 <section id="contact">
 <h2>联系</h2>
-          <p>如有问题、反馈或合作意向，请在仓库提 <a href={issuesUrl} target="_blank" rel="noopener">issue</a> 或联系维护者。</p>
+          <p>如有问题、反馈或合作意向，欢迎在代码仓库提交 <a href={issuesUrl} target="_blank" rel="noopener">Issue</a> 或联系维护团队。</p>
 </section>
       </article>
     </section>

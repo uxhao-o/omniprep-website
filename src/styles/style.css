@@ -364,6 +364,7 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 .section { padding: 72px 0; }
 .section.soft { background: var(--bg-soft); }
 .section-head { text-align: center; max-width: 700px; margin: 0 auto 46px; }
+.section-head.left { text-align: left; margin-left: 0; margin-right: 0; max-width: none; margin-bottom: 24px; }
 .section-head h2 { margin-bottom: 12px; }
 .section-head .lead { color: var(--muted); font-size: 1.08rem; }
 .eyebrow {
@@ -885,6 +886,10 @@ sup.cite a:hover {
 .badge-warn    { background: #fef3c7; color: #9a5b08; }
 .badge-code    { font-family: var(--font-mono); font-weight: 500; }
 
+#bids-prep table th:nth-child(3),
+#bids-prep table td:nth-child(3) { white-space: nowrap; }
+#bids-prep table td:nth-child(3) .badge { white-space: nowrap; }
+
 .param-desc { color: var(--text); font-size: .95rem; margin: 0; }
 .param-desc p { margin: 0 0 10px; }
 .param-desc p:last-child { margin-bottom: 0; }
@@ -985,6 +990,24 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:nth-child(even) { background: #fbfcfe; }
 /* Summary tables: keep the first (label) column on a single line */
 .summary-table td:first-child { white-space: nowrap; }
+/* HPC options table: keep CLI option & env var single-line, keep description/default compact */
+#hpc-env table { font-size: .88rem; }
+#hpc-env th,
+#hpc-env td { padding: 9px 11px; }
+#hpc-env td:nth-child(1),
+#hpc-env td:nth-child(1) code,
+#hpc-env td:nth-child(2),
+#hpc-env td:nth-child(2) code {
+  white-space: nowrap;
+}
+#hpc-env td:nth-child(1),
+#hpc-env td:nth-child(2) {
+  width: 1%;
+}
+#hpc-env td:nth-child(3),
+#hpc-env td:nth-child(4) {
+  width: 28%;
+}
 td code, th code {
   font-family: var(--font-mono);
   font-size: .86em;

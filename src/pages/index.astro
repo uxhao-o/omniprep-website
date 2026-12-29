@@ -34,7 +34,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             &nbsp;&nbsp;&nbsp;&nbsp;<span class="o">-v /path/to/bids:/data -v /path/to/output:/out</span><span class="cont">\</span><br />
             &nbsp;&nbsp;&nbsp;&nbsp;<span class="o">-v /path/to/license.txt:/license.txt</span><span class="cont">\</span><br />
             &nbsp;&nbsp;&nbsp;&nbsp;<span class="s">uxhao/omniprep:latest</span> <span class="o">/data /out participant</span><span class="cont">\</span><br />
-            &nbsp;&nbsp;&nbsp;&nbsp;<span class="o">--fs_license_file /license.txt</span> <span class="o">--tasks</span> <span class="s">"anat bold dwi"</span>
+            &nbsp;&nbsp;&nbsp;&nbsp;<span class="o">--fs-license-file /license.txt</span> <span class="o">--tasks</span> <span class="s">anat bold dwi</span>
           </div>
         </div>
       </div>
@@ -242,8 +242,8 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   -v /path/to/output:/out \
   -v /path/to/license.txt:/license.txt \
   uxhao/omniprep:latest /data /out participant \
-  --fs_license_file /license.txt \
-  --tasks "anat bold dwi"</code></pre>
+  --fs-license-file /license.txt \
+  --tasks anat bold dwi</code></pre>
                 </div>
               </li>
             </ol>

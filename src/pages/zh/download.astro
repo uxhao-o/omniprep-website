@@ -9,7 +9,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span>下载</div>
         <h1>下载 OmniPrep</h1>
-        <p class="lead">获取桌面 GUI 应用或容器镜像。下载直接从 GitHub Releases 开始，无需访问 Docker Hub。</p>
+        <p class="lead">获取 Windows、macOS 与 Linux 桌面端安装包，或直接下载可离线导入的 Docker 镜像归档。</p>
       </div>
     </section>
 
@@ -17,10 +17,10 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
       <!-- 桌面 GUI -->
       <section id="desktop" style="margin-bottom:56px">
-        <div class="section-head" style="text-align:left">
+        <div class="section-head left">
           <span class="eyebrow">桌面应用 · v{site.version}</span>
           <h2 style="margin-bottom:8px">OmniPrep 桌面 GUI</h2>
-          <p class="lead">图形化配置与启动 OmniPrep 运行的界面，无需命令行。</p>
+          <p class="lead">通过图形界面完成参数配置与任务启动，无需使用命令行。</p>
         </div>
 
         <div class="grid grid-3" style="margin-top:24px">
@@ -56,10 +56,10 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
       <!-- 容器镜像 -->
       <section id="container" style="margin-bottom:24px">
-        <div class="section-head" style="text-align:left">
+        <div class="section-head left">
           <span class="eyebrow">容器镜像 · v{site.version}</span>
           <h2 style="margin-bottom:8px">Docker 镜像（.tar.gz）</h2>
-          <p class="lead">OmniPrep 容器镜像的可移植归档，适用于无法访问或访问 Docker Hub 较慢的环境。下载后用一条命令即可导入本地。</p>
+          <p class="lead">OmniPrep 容器镜像的离线归档包，适用于无法访问或访问 Docker Hub 较慢的环境。下载后执行一条命令即可导入本地。</p>
         </div>
 
         <div class="card" style="margin-top:24px">
@@ -69,26 +69,26 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
             </div>
             <div style="flex:1;min-width:240px">
               <h3 style="margin-bottom:6px">{downloads.docker.filename}</h3>
-              <p style="color:var(--muted)">使用 <code>docker load</code> 导入本地 Docker 守护进程。</p>
+              <p style="color:var(--muted)">使用 <code>docker load</code> 导入本地 Docker 环境。</p>
             </div>
             <a class="btn btn-primary" href={downloads.docker.url} download>下载 .tar.gz</a>
           </div>
 
           <div class="code-block" style="margin-top:20px">
-            <div class="cb-head"><span class="cb-label">bash — 导入归档</span><button class="copy-btn">Copy</button></div>
+            <div class="cb-head"><span class="cb-label">bash — 导入离线镜像</span><button class="copy-btn">复制</button></div>
             <pre><code>docker load -i {downloads.docker.filename}
 docker run --rm uxhao/omniprep:latest --help</code></pre>
           </div>
 
           <div class="callout tip" style="margin-top:20px">
             <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <p><strong>更想用 Docker Hub？</strong> 若网络可达，仍可直接拉取：<code>docker pull uxhao/omniprep:latest</code>。</p>
+            <p><strong>希望直接从 Docker Hub 拉取？</strong> 若网络可达，仍可直接拉取：<code>docker pull uxhao/omniprep:latest</code>。</p>
           </div>
         </div>
       </section>
 
       <p style="text-align:center;color:var(--muted);margin-top:40px">
-        需要旧版本或各版本的全部下载文件？请浏览 <a href={latestReleaseUrl} target="_blank" rel="noopener">GitHub releases 页面 ↗</a>。
+        如需查找历史版本或其他安装包，请访问 <a href={latestReleaseUrl} target="_blank" rel="noopener">GitHub Releases 页面 ↗</a>。
       </p>
 
     </div>

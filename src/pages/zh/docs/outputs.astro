@@ -8,7 +8,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <div class="container">
         <div class="breadcrumb"><a href={`${baseUrl}/zh/`}>首页</a><span class="sep">/</span><a href={`${baseUrl}/zh/docs/`}>文档</a><span class="sep">/</span>输出与衍生数据</div>
         <h1>输出与衍生数据</h1>
-        <p class="lead">OmniPrep 在 derivatives/omniprep/ 下产出的全部内容，按模态组织——预处理结果与分析就绪衍生数据。</p>
+        <p class="lead">查看 <code>derivatives/omniprep/</code> 下的目录组织，了解各模态预处理结果、分析就绪衍生数据与质控报告。</p>
       </div>
     </section>
 
@@ -46,7 +46,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
           </div>
 
           <h3 id="outputs-recon">结构处理结果（Recon/）</h3>
-          <p>FreeSurfer 风格重建产生的解剖衍生数据存储在 <code>Recon/</code>，每个被试（含 session 时）一个目录：</p>
+          <p>采用 FreeSurfer 目录规范保存的结构像衍生数据位于 <code>Recon/</code>，按被试（若含多会话则按会话）分别建立目录：</p>
           <div class="code-block">
             <div class="cb-head"><span class="cb-label">Recon/</span><button class="copy-btn">复制</button></div>
             <pre><code>Recon/
@@ -59,7 +59,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
     ├── stats/            # 各图谱分区统计量
     └── scripts/          # 处理脚本与日志</code></pre>
           </div>
-          <p>内容遵循 FreeSurfer 约定：标准化并去颅骨的大脑；重建的皮层表面与形态测量（<code>surf/</code>）；体素级分割（<code>mri/aseg.mgz</code>）及各图谱的 <code>aparc.&lt;Atlas&gt;+aseg.mgz</code>；以及皮层表面分区（<code>label/</code>）与分区级统计量（<code>stats/</code>）。</p>
+          <p>内容遵循 FreeSurfer 约定：经标准化与去颅骨处理的脑图像；重建的皮层表面与形态测量（<code>surf/</code>）；体素级分割（<code>mri/aseg.mgz</code>）及各图谱的 <code>aparc.&lt;Atlas&gt;+aseg.mgz</code>；以及皮层表面分区（<code>label/</code>）与分区级统计量（<code>stats/</code>）。</p>
           <p class="xref"><strong>相关：</strong>参见<a href={`${baseUrl}/zh/docs/pipeline/#pipeline-smri`}>处理流程中的结构像工作流 ↗</a> · 用<a href={`${baseUrl}/zh/docs/reference/#atlas-options`}>图谱参数 ↗</a>配置分区图谱</p>
 
           <h3 id="outputs-bold">功能处理结果（BOLD/）</h3>
@@ -74,7 +74,7 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 dataset_description.json</code></pre>
           </div>
           <p><strong>默认输出空间：</strong>（1）原始 BOLD 空间，（2）<code>MNI152NLin2009cAsym</code> 体素空间，（3）<code>fsaverage6</code> 表面空间。也可指定其他 TemplateFlow 体素/表面模板或原始 T1w 空间。</p>
-          <p><strong>主要输出包括：</strong>预处理后的 fMRI（<code>desc-preproc_bold.nii.gz</code>）；去噪变体（<code>desc-bandpassMotion24WmCsfGsr[_FWHM4/6]_bold.nii.gz</code>）；头动校正参考 volume；脑/脑室/白质掩膜；变换文件（T1w↔BOLD 参考、T1w↔标准模板）；头动参数与混淆回归变量；以及图谱级衍生数据——体素级指标图（ReHo / ALFF / fALFF / INT 及其平滑变体）、各图谱 ROI 时间序列、ROI 指标与 Pearson 功能连接矩阵（<code>desc-pearsonFC_connectivity.csv</code>）。</p>
+          <p><strong>主要输出包括：</strong>预处理后的 fMRI（<code>desc-preproc_bold.nii.gz</code>）；不同策略的去噪结果（<code>desc-bandpassMotion24WmCsfGsr[_FWHM4/6]_bold.nii.gz</code>）；头动校正参考图像；脑/脑室/白质掩膜；变换文件（T1w↔BOLD 参考、T1w↔标准模板）；头动参数与混淆回归变量；以及图谱级衍生数据——体素级指标图（ReHo / ALFF / fALFF / INT 及其不同平滑核结果）、各图谱 ROI 时间序列、ROI 指标与 Pearson 功能连接矩阵（<code>desc-pearsonFC_connectivity.csv</code>）。</p>
           <p class="xref"><strong>相关：</strong>参见<a href={`${baseUrl}/zh/docs/pipeline/#pipeline-fmri`}>处理流程中的 BOLD 工作流 ↗</a> · 完整 <a href={`${baseUrl}/zh/docs/reference/#bold-options`}>BOLD 参数 ↗</a></p>
 
           <h3 id="outputs-dwi">弥散处理结果（DWI/）</h3>
@@ -92,21 +92,21 @@ dataset_description.json</code></pre>
           <p class="xref"><strong>相关：</strong>参见<a href={`${baseUrl}/zh/docs/pipeline/#pipeline-dmri`}>处理流程中的 dMRI 工作流 ↗</a> · 完整 <a href={`${baseUrl}/zh/docs/reference/#dwi-options`}>DWI 参数 ↗</a></p>
 
           <h3 id="outputs-qc">质量控制（QC/）</h3>
-          <p>OmniPrep 为每个被试生成一份 HTML 报告，并附带运行级汇总与图示，便于快速可视化检查：</p>
+          <p>OmniPrep 为每个被试生成一份 HTML 报告，并附带运行级汇总与质控图，便于快速可视化检查：</p>
           <div class="code-block">
             <div class="cb-head"><span class="cb-label">QC/</span><button class="copy-btn">复制</button></div>
             <pre><code>QC/
 ├── sub-&lt;subject_label&gt;/
-│   ├── figures/            # 各阶段图示与报告（T1w、BOLD、DWI）
+│   ├── figures/            # 各阶段质控图与报告（T1w、BOLD、DWI）
 │   └── sub-&lt;subject_label&gt;.html   # 单被试报告
 ├── report_&lt;timestamp&gt;.html        # 运行级报告
 ├── timeline_&lt;timestamp&gt;.html      # 资源/执行时间线
-├── trace_&lt;timestamp&gt;.txt          # 执行 trace
+├── trace_&lt;timestamp&gt;.txt          # 任务执行记录（trace）
 ├── nextflow.run.command           # 实际使用的命令
 ├── nextflow.run.config            # 解析后的配置
-├── QC_bold_SubjectsHeadMotion_metrics.tsv   # 组级头动指标
+├── QC_bold_SubjectsHeadMotion_metrics.tsv   # 组水平头动指标
 ├── QC_bold_SubjectsRetainedVolumes_summary.tsv
-├── QC_bold_ExcludeSubjectsAccordingToMaxHeadMotion.txt  # 按最大头动阈值建议排除的被试
+├── QC_bold_ExcludeSubjectsAccordingToMaxHeadMotion.txt  # 按最大头动阈值生成的建议剔除被试清单
 └── dataset_description.json</code></pre>
           </div>
 
@@ -120,7 +120,7 @@ dataset_description.json</code></pre>
           </div>
           <p><code>LUT/</code> 目录<strong>只存放合并后的查找表</strong>——不会单独存放皮层 / 皮层下 / 小脑的独立 LUT 文件。每个皮层图谱会单独与皮层下、小脑图谱合并，每个皮层图谱生成一对文件：</p>
           <ul>
-            <li><code>atlas-..._desc-original_LUT.txt</code> — 图谱拼接，保留各自的<strong>原始</strong>编号。</li>
+            <li><code>atlas-..._desc-original_LUT.txt</code> — 合并各层图谱，保留各自的<strong>原始</strong>标签编号。</li>
             <li><code>atlas-..._desc-ordered_LUT.txt</code> — 同样的区域重新映射为<strong>连续、不重叠</strong>的编号顺序，供下游指标与连接组使用。</li>
           </ul>
           <p>若 <code>--cortex-atlas</code> 指定了 <strong>N</strong> 个皮层图谱，则会生成 <strong>N × 2</strong> 个合并 LUT 文件（每个皮层图谱各一份 <code>desc-original</code> + <code>desc-ordered</code>）。文件名遵循 <strong>BIDS 衍生数据命名规范</strong>：<code>atlas-</code> 实体承载单个皮层图谱，<code>desc-</code> 实体区分「原始编号」与「重排序编号」。例如 <code>--cortex-atlas DK Glasser Schaefer100P7N --subcortex-atlas Brainnetome --cerebellum-atlas SUIT</code> 会生成 3 × 2 = 6 个文件：</p>
@@ -135,18 +135,18 @@ atlas-Schaefer100P7N_subcortex-Brainnetome_cerebellum-SUIT_desc-ordered_LUT.txt<
           </div>
           <div class="callout note">
             <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/></svg>
-            <p>当<strong>不指定</strong> <code>--subcortex-atlas</code> 或 <code>--cerebellum-atlas</code> 时，对应 tag 保持字面值 <code>none</code>——例如 <code>atlas-DK_subcortex-none_cerebellum-none_desc-original_LUT.txt</code>。此时不会合并皮层下或小脑图谱。</p>
+            <p>当<strong>不指定</strong> <code>--subcortex-atlas</code> 或 <code>--cerebellum-atlas</code> 时，对应字段会保留为 <code>none</code>——例如 <code>atlas-DK_subcortex-none_cerebellum-none_desc-original_LUT.txt</code>。此时不会合并皮层下或小脑图谱。</p>
           </div>
           <p class="xref"><strong>相关：</strong>在<a href={`${baseUrl}/zh/docs/reference/#atlas-options`}>图谱与 ROI 参数 ↗</a>中配置三个图谱参数</p>
 
           <h3 id="outputs-spaces">可选输出空间与格式</h3>
-          <p>除 NIfTI 外，OmniPrep 还可输出 <strong>CIFTI</strong>（融合体素与表面的致密连接组格式，排除内侧壁/白质/脑脊液）与 <strong>GIFTI</strong>（表面几何）文件。指定 <code>--bold-cifti</code> 后，结果将生成在 <code>fsLR</code> 91k 分辨率空间，与 HCP Pipelines 的 CIFTI 输出对齐，并包含脑沟深度（<code>sulc</code>）、皮层厚度（<code>thickness</code>）、曲率（<code>curv</code>）等表面指标。</p>
+          <p>除 NIfTI 外，OmniPrep 还可输出 <strong>CIFTI</strong>（融合体素与皮层表面的灰质坐标格式，排除内侧壁/白质/脑脊液）与 <strong>GIFTI</strong>（表面几何）文件。指定 <code>--bold-cifti</code> 后，结果将生成在 <code>fsLR</code> 91k 分辨率空间，与 HCP Pipelines 的 CIFTI 输出对齐，并包含脑沟深度（<code>sulc</code>）、皮层厚度（<code>thickness</code>）、曲率（<code>curv</code>）等表面指标。</p>
 
           <div class="table-wrap">
             <table class="summary-table">
               <thead><tr><th>模态</th><th>预处理结果</th><th>分析就绪衍生数据</th></tr></thead>
               <tbody>
-                <tr><td><strong>sMRI（T1w）</strong></td><td>偏场校正后的 T1w、脑掩膜、体素级分割</td><td>皮层表面、分区、ROI 形态学（厚度 / 面积 / 体积）</td></tr>
+                <tr><td><strong>sMRI（T1w）</strong></td><td>偏置场校正后的 T1w、脑掩膜、体素级分割</td><td>皮层表面、分区、ROI 形态学（厚度 / 面积 / 体积）</td></tr>
                 <tr><td><strong>fMRI（BOLD）</strong></td><td>头动与畸变校正、标准化后的 BOLD（体素 + 表面）</td><td>去噪 BOLD、ROI 时间序列、ReHo / ALFF / fALFF、ROI 功能连接</td></tr>
                 <tr><td><strong>dMRI（DWI）</strong></td><td>去噪、涡流与畸变校正后的 DWI</td><td>DTI / CSD 指标、纤维束、结构连接组</td></tr>
               </tbody>

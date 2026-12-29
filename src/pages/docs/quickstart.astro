@@ -2,13 +2,13 @@
 import Layout from '../../layouts/Layout.astro';
 const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 ---
-<Layout lang="en" title="Quick Start — OmniPrep" description="OmniPrep — unified multimodal MRI preprocessing and analysis pipeline." active="docs">
+<Layout lang="en" title="Usage & Recipes — OmniPrep" description="OmniPrep — unified multimodal MRI preprocessing and analysis pipeline." active="docs">
 
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href={`${baseUrl}/`}>Home</a><span class="sep">/</span><a href={`${baseUrl}/docs/`}>Documentation</a><span class="sep">/</span>Quick start</div>
-        <h1>Quick Start</h1>
-        <p class="lead">Run OmniPrep in minutes — prerequisites, the three run commands, and ready-to-use configuration recipes for common study designs.</p>
+        <div class="breadcrumb"><a href={`${baseUrl}/`}>Home</a><span class="sep">/</span><a href={`${baseUrl}/docs/`}>Documentation</a><span class="sep">/</span>Usage &amp; recipes</div>
+        <h1>Usage &amp; Recipes</h1>
+        <p class="lead">Check required BIDS metadata and CLI conventions, then adapt ready-to-use templates for your study cohort.</p>
       </div>
     </section>
 
@@ -16,71 +16,112 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
       <aside class="toc">
         <div class="toc-title">On this page</div>
         <ul>
-          <li><a class="level-1" href="#quickstart">Quick start</a></li>
-          <li><a href="#prereq">Prerequisites</a></li>
-          <li><a href="#run-cmd">Run commands</a></li>
+          <li><a class="level-1" href="#bids-prep">BIDS input &amp; metadata</a></li>
+          <li><a href="#bids-fmri-meta">fMRI (BOLD) metadata</a></li>
+          <li><a href="#bids-dwi-meta">dMRI (DWI) metadata</a></li>
+          <li><a class="level-1" href="#cli-rules">Syntax &amp; conventions</a></li>
           <li><a href="#positional">Positional arguments</a></li>
+          <li><a href="#syntax">Flags &amp; explicit stages</a></li>
           <li><a class="level-1" href="#recipes">Configuration recipes</a></li>
         </ul>
       </aside>
 
       <article class="doc-content">
 
-        <section id="quickstart">
-          <h2>Quick start</h2>
-          <p class="lead-copy">OmniPrep follows the <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">Brain Imaging Data Structure (BIDS)</a> App argument convention. All derivatives are written under <code>&lt;output_dir&gt;/derivatives/omniprep/</code>.</p>
+        <p class="xref"><strong>First time running OmniPrep?</strong> Install the container image, obtain a FreeSurfer license, and run a minimal test command in <a href={`${baseUrl}/getting-started/`}>Getting Started ↗</a> · Looking up a specific flag? See the <a href={`${baseUrl}/docs/reference/`}>full Parameter Reference ↗</a></p>
 
-          <div class="callout warn">
-            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <p><strong>Need a specific option?</strong> This page covers only the essentials. For the complete list of command-line options — workflow &amp; execution, atlas, BOLD, and DWI flags with defaults and examples — see the <a href={`${baseUrl}/docs/reference/`}><strong>full Parameter Reference ↗</strong></a></p>
-          </div>
-
-          <h3 id="prereq">Prerequisites</h3>
-          <p>Before running OmniPrep, prepare three things:</p>
+        <section id="bids-prep">
+          <h2>BIDS input &amp; metadata</h2>
+          <p class="lead-copy">OmniPrep expects a <a href="https://bids.neuroimaging.io/" target="_blank" rel="noopener">BIDS</a>-formatted dataset containing <code>dataset_description.json</code> and <code>sub-*</code> directories, and writes all derivatives under <code>&lt;output_dir&gt;/derivatives/omniprep/</code>.</p>
           <ul>
-            <li><strong>BIDS-formatted dataset:</strong> organize raw MRI data following the BIDS specification. For pediatric or infant cohorts, include participant ages in <code>sessions.tsv</code> (preferred) or <code>participants.tsv</code> (<code>age_days</code>, <code>age_weeks</code>, <code>age_months</code>, or <code>age</code> in years).</li>
-            <li><strong>FreeSurfer license file:</strong> obtain a free <code>license.txt</code> from the <a href="https://surfer.nmr.mgh.harvard.edu/registration.html" target="_blank" rel="noopener">FreeSurfer registration portal ↗</a>.</li>
-            <li><strong>Container runtime:</strong> Docker on single-node workstations/servers (install NVIDIA Container Toolkit for GPU acceleration), or Singularity + SLURM on HPC clusters.</li>
+            <li><strong>Age metadata for developmental cohorts:</strong> OmniPrep automatically reads exact scan age from <code>sessions.tsv</code> (preferred for longitudinal cohorts) or <code>participants.tsv</code>, with field priority <code>age_days</code> &gt; <code>age_weeks</code> &gt; <code>age_months</code> &gt; <code>age</code> (years), standardized to <code>age_months</code>. Exact ages are strongly recommended for 0–24 month infant cohorts; if missing, OmniPrep falls back to the <code>--age-group</code> default (<code>infant</code>: 12 mo, <code>pediatric</code>: 120 mo, <code>adult</code>: 288 mo).</li>
+            <li><strong>Container vs. host paths:</strong> with Docker and single-node Singularity, CLI paths (e.g. <code>/data</code>, <code>/out</code>, <code>/license.txt</code>) must match your <strong>in-container mount points</strong>. With the HPC SLURM wrapper (<code>omniprep_singularity.sh</code>), pass <strong>host absolute paths</strong> directly — bind-mounting is handled automatically.</li>
+            <li><strong>Large cohorts &amp; disk usage:</strong> pass <code>--clean-workdir</code> to remove intermediate files as soon as downstream steps finish consuming them. Keep the flag unchanged when resuming with <code>--resume</code>.</li>
           </ul>
 
-          <h3 id="run-cmd">Run commands</h3>
-          <p><strong>Option A — Docker</strong> (recommended for workstations / single servers):</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
-            <pre><code>docker run -it --rm --gpus all \
-  -v /path/to/bids:/data:ro \
-  -v /path/to/output:/out \
-  -v /path/to/license.txt:/license.txt:ro \
-  uxhao/omniprep:latest /data /out participant \
-  --fs-license-file /license.txt \
-  --tasks anat bold dwi</code></pre>
-          </div>
-          <p><strong>Option B — Singularity</strong> (single-node execution):</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
-            <pre><code>singularity run --nv \
-  --bind /path/to/bids:/data \
-  --bind /path/to/output:/out \
-  --bind /path/to/license.txt:/license.txt \
-  /path/to/omniprep.simg /data /out participant \
-  --fs-license-file /license.txt \
-  --tasks anat bold dwi</code></pre>
-          </div>
-          <p><strong>Option C — Singularity + SLURM</strong> (HPC clusters, via the wrapper script):</p>
-          <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
-            <pre><code>sbatch omniprep_singularity.sh \
-  /path/to/omniprep.simg \
-  /path/to/bids \
-  /path/to/output \
-  participant \
-  --fs-license-file /path/to/license.txt \
-  --tasks anat bold dwi \
-  --clean-workdir</code></pre>
+          <h3 id="bids-fmri-meta">fMRI (BOLD) metadata</h3>
+          <p>Before running the <code>bold</code> modality, verify that the JSON sidecars include the fields below so slice-timing correction and distortion correction are not silently skipped:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Location</th><th>Field(s)</th><th>When needed</th><th>How OmniPrep uses it</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>RepetitionTime</code></td>
+                  <td><span class="badge badge-required">Always required</span></td>
+                  <td>Used by slice-timing correction (STC), bandpass filtering (<code>--bold-bandpass</code>), denoising, ALFF/fALFF spectral metrics, and CIFTI 91k output.</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>SliceTiming</code></td>
+                  <td><span class="badge badge-default">Optional</span><br><small>Only for STC</small></td>
+                  <td>Automatically runs <strong>slice-timing correction (STC)</strong> when present; silently skipped when absent.</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code></td>
+                  <td><code>PhaseEncodingDirection</code>, <code>TotalReadoutTime</code> (or <code>EffectiveEchoSpacing</code>)</td>
+                  <td><span class="badge badge-default">When using SDC</span></td>
+                  <td>Required for <strong>susceptibility distortion correction (SDC)</strong> and combined motion-distortion resampling; fieldmap-less SyN also relies on <code>PhaseEncodingDirection</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>func/*_bold.json</code> / <code>fmap/*.json</code></td>
+                  <td><code>B0FieldSource</code> + <code>B0FieldIdentifier</code> (preferred) or <code>IntendedFor</code></td>
+                  <td><span class="badge badge-default">With fieldmaps</span></td>
+                  <td>Links fieldmaps or reverse-PE EPI scans in <code>fmap/</code> to the matching BOLD series.</td>
+                </tr>
+                <tr>
+                  <td><code>fmap/*.json</code></td>
+                  <td><code>PhaseEncodingDirection</code> + <code>TotalReadoutTime</code> (<code>epi</code>); <code>EchoTime1</code> / <code>EchoTime2</code> (<code>phasediff</code>); <code>EchoTime</code> (<code>phase1</code> / <code>phase2</code>); <code>Units</code> (<code>fieldmap</code>)</td>
+                  <td><span class="badge badge-default">By fieldmap type</span></td>
+                  <td>Used by SDCFlows to estimate the B0 fieldmap and correct EPI geometric distortion.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
+          <h3 id="bids-dwi-meta">dMRI (DWI) metadata</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Location</th><th>Field(s) / sidecars</th><th>When needed</th><th>How OmniPrep uses it</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>dwi/</code> directory</td>
+                  <td>Matching <code>.bval</code>, <code>.bvec</code>, and per-run <code>.json</code> sidecar</td>
+                  <td><span class="badge badge-required">Always required</span></td>
+                  <td>Merged via <code>mrconvert</code> into <code>.mif</code> for downstream stages; <code>.bval</code> determines single- vs. multi-shell CSD (SS3T-CSD / MSMT-CSD), and <code>.bval</code>/<code>.bvec</code> drive DTI fitting and tractography.</td>
+                </tr>
+                <tr>
+                  <td><code>dwi/*_dwi.json</code></td>
+                  <td><code>PhaseEncodingDirection</code>, <code>TotalReadoutTime</code></td>
+                  <td><span class="badge badge-warn">Recommended</span><br><small>Required for SDC</small></td>
+                  <td>Used by FSL <code>eddy</code> for eddy-current/motion correction and by <code>pepolar</code> (TOPUP) / <code>fieldmap</code> / <code>synb0</code> SDC. Missing values trigger <code>eddy</code> warnings and prevent SDC.</td>
+                </tr>
+                <tr>
+                  <td><code>dwi/*_dwi.json</code> / <code>fmap/*.json</code></td>
+                  <td><code>B0FieldSource</code> + <code>B0FieldIdentifier</code> (preferred) or <code>IntendedFor</code></td>
+                  <td><span class="badge badge-default">With fieldmaps</span></td>
+                  <td>Binds reverse-PE <code>epi</code> or GRE fieldmaps in <code>fmap/</code> to the matching DWI run (reverse-PE DWI pairs are also detected automatically).</td>
+                </tr>
+                <tr>
+                  <td><code>fmap/*.json</code></td>
+                  <td><code>PhaseEncodingDirection</code> (opposite to DWI) + <code>TotalReadoutTime</code> (<code>epi</code>); <code>EchoTime1</code> / <code>EchoTime2</code> (<code>phasediff</code>); <code>EchoTime</code> (<code>phase1</code> / <code>phase2</code>); <code>Units</code> (<code>fieldmap</code>, only <code>Hz</code> / <code>rad/s</code> / <code>T</code>)</td>
+                  <td><span class="badge badge-default">By fieldmap type</span></td>
+                  <td>Validated and consumed by OmniPrep's DWI susceptibility distortion correction module to compute the distortion field.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout note">
+            <svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p><strong>Per-run DWI JSON requirement:</strong> each DWI series must have an actual <code>*_dwi.json</code> file inside the subject's <code>dwi/</code> directory (used when converting to <code>.mif</code>); do not rely solely on root-level BIDS JSON inheritance.</p>
+          </div>
+        </section>
+
+        <section id="cli-rules">
+          <h2>Syntax &amp; conventions</h2>
+
           <h3 id="positional">Positional arguments</h3>
-          <p>Run in this order, with no flag in front of them:</p>
+          <p>Pass these in fixed order with no flag in front of them:</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Order</th><th>Argument</th><th>Description</th></tr></thead>
@@ -91,23 +132,22 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
               </tbody>
             </table>
           </div>
-          <p><strong>HPC note:</strong> the SLURM wrapper script (<code>omniprep_singularity.sh</code>) takes one extra argument first — the host path to the Singularity image (<code>.simg</code> / <code>.sif</code>), i.e. <code>image_path bids_dir output_dir participant</code>.</p>
+          <p><strong>HPC note:</strong> <code>omniprep_singularity.sh</code> takes one extra positional argument first — the host path to your Singularity image (<code>.simg</code> / <code>.sif</code>), i.e. <code>image_path bids_dir output_dir participant</code>.</p>
 
-          <h3>Syntax rules &amp; automatic dependency resolution</h3>
+          <h3 id="syntax">Flags &amp; explicit stages</h3>
           <ul>
-            <li><strong>Space-separated multi-value options:</strong> separate entries with spaces (e.g. <code>--tasks anat bold dwi</code>, <code>--cortex-atlas DK Schaefer200P7N</code>).</li>
-            <li><strong>Boolean flags:</strong> flags such as <code>--clean-workdir</code>, <code>--bold-denoise</code> and <code>--no-qc</code> are disabled by default and enabled simply by specifying them.</li>
-            <li><strong>Automatic upstream activation:</strong> you do not need to list every prerequisite flag. <code>--bold-roi-pearson-fc</code> auto-enables <code>--bold-roi-timeseries</code>, <code>--bold-denoise</code> and <code>--bold-confounds</code>; <code>--dwi-fa-connectome</code> auto-enables <code>--dwi-cal-dti</code>, <code>--dwi-create-connectome</code>, <code>--dwi-fiber-track</code> and <code>--dwi-cal-csd</code>.</li>
+            <li><strong>Space-separated multi-value options:</strong> separate multiple values with spaces without wrapping them in quotes (e.g. <code>--tasks anat bold dwi</code>, <code>--cortex-atlas DK Schaefer200P7N</code>, <code>--participant-label sub-001 sub-002</code>).</li>
+            <li><strong>Boolean flags:</strong> options such as <code>--clean-workdir</code>, <code>--bold-denoise</code>, and <code>--no-qc</code> are disabled by default and enabled simply by specifying the flag.</li>
+            <li><strong>Explicit stage flags (recommended):</strong> explicitly specify every processing stage you intend to run (e.g. <code>--bold-confounds --bold-denoise --bold-roi-timeseries --bold-roi-pearson-fc</code>, or <code>--dwi-cal-dti --dwi-cal-csd --dwi-fiber-track --dwi-create-connectome --dwi-fa-connectome</code>) so your command clearly records all outputs and settings for reproducibility. <em>(Safety fallback: if a prerequisite flag is omitted, OmniPrep automatically enables it with default settings to prevent pipeline failure.)</em></li>
           </ul>
         </section>
 
         <section id="recipes">
-          <h2>Ready-to-use configuration recipes</h2>
-          <p class="lead-copy">Copy the template closest to your study design and replace the host paths to launch immediately.</p>
+          <h2>Configuration recipes</h2>
 
-          <h3>Recipe 1 — Full adult multimodal pipeline (3-layer atlas + functional &amp; structural connectomes)</h3>
+          <h3>Recipe 1 — Full adult multimodal pipeline (3-layer atlas + FC &amp; SC connectomes)</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">Copy</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -119,15 +159,18 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --subcortex-atlas TianS2 \
   --cerebellum-atlas SUIT \
   --bold-task-type rest \
-  --bold-scrubbing --bold-roi-pearson-fc --bold-roi-fc-fisherz \
+  --bold-confounds --bold-scrubbing --bold-denoise \
   --bold-metrics reho alff falff --bold-roi-metrics \
-  --dwi-fa-connectome --fiber-track-sift2 --fiber-track-select 5000000 \
+  --bold-roi-timeseries --bold-roi-pearson-fc --bold-roi-fc-fisherz \
+  --dwi-cal-dti --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-algorithm ifod2 --fiber-track-select 5000000 --fiber-track-sift2 \
+  --dwi-create-connectome --dwi-fa-connectome \
   --clean-workdir</code></pre>
           </div>
 
-          <h3>Recipe 2 — BOLD-only re-run reusing existing structural derivatives</h3>
+          <h3>Recipe 2 — BOLD-only re-run reusing existing <code>Recon/</code></h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">Copy</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -137,13 +180,13 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --tasks bold \
   --subjects-dir /out/derivatives/omniprep/Recon \
   --participant-label sub-001 sub-002 \
-  --bold-denoise-strategy acompcor6_motion24_wm_csf \
-  --bold-roi-pearson-fc</code></pre>
+  --bold-confounds --bold-denoise --bold-denoise-strategy acompcor6_motion24_wm_csf \
+  --bold-roi-timeseries --bold-roi-pearson-fc</code></pre>
           </div>
 
-          <h3>Recipe 3 — Infant / pediatric developmental cohort (automatic age-matched routing)</h3>
+          <h3>Recipe 3 — Infant multi-age cohort (0–24 months, auto age-matched routing &amp; atlases)</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
+            <div class="cb-head"><span class="cb-label">bash — Docker</span><button class="copy-btn">Copy</button></div>
             <pre><code>docker run -it --rm --gpus all \
   -v /path/to/bids:/data:ro \
   -v /path/to/output:/out \
@@ -152,23 +195,44 @@ const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   --fs-license-file /license.txt \
   --age-group infant \
   --tasks anat bold dwi \
-  --cortex-atlas DK \
-  --subcortex-atlas freesurfer \
-  --bold-output-space MNIInfant:cohort-4:res-2 \
+  --cortex-atlas DK MCRIBS_DK UNC_Wang17 \
+  --subcortex-atlas UNCInfantAAL \
+  --cerebellum-atlas UNC4DCerebAnat22 \
+  --bold-output-space MNIInfant:res-2 \
   --dwi-sdc-method auto \
+  --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-select 3000000 \
+  --fiber-track-minlength 3 --fiber-track-maxlength 120 \
   --clean-workdir</code></pre>
           </div>
 
-          <h3>Recipe 4 — Resuming an interrupted large-scale HPC cohort</h3>
+          <h3>Recipe 4 — Large-scale HPC multimodal cohort (SLURM + Singularity)</h3>
           <div class="code-block">
-            <div class="cb-head"><span class="cb-label">bash</span><button class="copy-btn">Copy</button></div>
-            <pre><code>sbatch omniprep_singularity.sh \
-  /path/to/omniprep.simg /path/to/bids /path/to/output participant \
+            <div class="cb-head"><span class="cb-label">bash — SLURM HPC</span><button class="copy-btn">Copy</button></div>
+            <pre><code>sbatch -J omniprep_main -p &lt;cpu_partition&gt; \
+  /path/to/omniprep/omniprep/nextflow/cluster/omniprep_singularity.sh \
+  /path/to/omniprep.simg \
+  /path/to/bids \
+  /path/to/output \
+  participant \
   --fs-license-file /path/to/license.txt \
-  --tasks anat bold dwi \
-  --clean-workdir \
-  --resume</code></pre>
+  --cpu-queue &lt;cpu_partition&gt; --gpu-queue &lt;gpu_partition&gt; \
+  --tasks anat bold dwi --age-group adult \
+  --cortex-atlas DK Glasser Schaefer200P7N Brainnetome \
+  --subcortex-atlas Brainnetome \
+  --cerebellum-atlas SUIT \
+  --clean-workdir --ignore-error --device auto --nthreads 8 --queue-size 50 \
+  --bold-task-type rest --bold-skip-frame 5 --bold-sdc auto \
+  --bold-output-space MNI152NLin2009cAsym:res-2 \
+  --bold-scrubbing --bold-fd-threshold 0.5 \
+  --bold-confounds --bold-denoise --bold-denoise-strategy motion24_wm_csf --bold-smooth-fwhm 0 4 6 \
+  --bold-metrics reho alff falff int --bold-roi-metrics --bold-roi-timeseries --bold-roi-pearson-fc \
+  --dwi-volume-res 02 --dwi-sdc-method auto \
+  --dwi-cal-dti --dwi-cal-csd --dwi-fiber-track \
+  --fiber-track-algorithm ifod2 --fiber-track-select 5000000 --fiber-track-sift2 \
+  --dwi-create-connectome --dwi-fa-connectome</code></pre>
           </div>
+          <p class="xref"><strong>Resuming &amp; tuning:</strong> if a run is interrupted, re-submit the exact same command with <code>--resume</code> appended. Omit <code>--cpu-queue</code> / <code>--gpu-queue</code> to auto-detect SLURM partitions, or see <a href={`${baseUrl}/docs/reference/#hpc-env`}>HPC options &amp; environment variables ↗</a> for hardware overrides.</p>
         </section>
 
         <nav class="doc-pagination">
